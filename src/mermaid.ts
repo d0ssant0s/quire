@@ -1,0 +1,190 @@
+import { createHash } from 'node:crypto';
+import type { AstroIntegration } from 'astro';
+import { parseMermaid, renderMermaidSVG } from 'beautiful-mermaid';
+
+export interface MermaidOptions {
+  /**
+   * Put the diagram's Mermaid source under the drawing, in a closed
+   * `<details>`, as a text version to read and copy. Default true.
+   */
+  source?: boolean;
+}
+
+/** The diagram kinds drawn; any other Mermaid block stays a code block. */
+const kinds = [
+  { pattern: /^(?:flowchart|graph)\b/, kind: 'flowchart', name: 'Flowchart' },
+  { pattern: /^stateDiagram(?:-v2)?\b/, kind: 'state', name: 'State diagram' },
+] as const;
+
+/** What the renderer writes, and nothing more is let through. */
+const elements = new Set(['svg', 'defs', 'marker', 'g', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'path', 'text', 'tspan']);
+const attributes = new Set([
+  'xmlns', 'viewBox', 'width', 'height', 'x', 'y', 'dx', 'dy', 'rx', 'ry', 'cx', 'cy', 'r', 'x1', 'y1', 'x2', 'y2',
+  'points', 'd', 'transform', 'id', 'class', 'fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-linejoin',
+  'stroke-linecap', 'opacity', 'fill-opacity', 'stroke-opacity', 'font-size', 'font-weight', 'font-style',
+  'text-anchor', 'dominant-baseline', 'markerWidth', 'markerHeight', 'refX', 'refY', 'orient', 'marker-start',
+  'marker-end', 'text-decoration',
+]);
+// A paint may name a marker or gradient of the same drawing, never a resource elsewhere.
+const unsafeValue = /url\(\s*['"]?\s*(?!#)|javascript:|expression\(|&#|[<>]/i;
+
+const escape = (text: string) =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\n/g, '&#10;');
+
+/** The accessibility statements Mermaid defines, and a front-matter title. */
+function accessibility(source: string) {
+  let title: string | undefined;
+  let description: string | undefined;
+  let body = source.replace(/^\s*---\n([\s\S]*?)\n---\s*\n/, (_, front: string) => {
+    title = front.match(/^title:\s*(.+)$/m)?.[1].trim().replace(/^(['"])(.*)\1$/, '$2');
+    return '';
+  });
+  body = body.replace(/^\s*accTitle\s*:\s*(.+)$/m, (_, text: string) => {
+    title = text.trim();
+    return '';
+  });
+  body = body.replace(/^\s*accDescr\s*\{([\s\S]*?)\}\s*$/m, (_, text: string) => {
+    description = text.trim().replace(/\s*\n\s*/g, ' ');
+    return '';
+  });
+  body = body.replace(/^\s*accDescr\s*:\s*(.+)$/m, (_, text: string) => {
+    description = text.trim();
+    return '';
+  });
+  // Interaction (`click`) is not drawn, and the renderer would take the line for a node.
+  body = body.replace(/^\s*click\s.*$/gm, '');
+  return { title, description, body };
+}
+
+/** The connections, in the source's order, as a sentence a screen reader can read. */
+function describe(body: string): string {
+  const graph = parseMermaid(body);
+  const name = (id: string) => {
+    const node = graph.nodes.get(id);
+    if (node?.shape === 'state-start') return 'start';
+    if (node?.shape === 'state-end') return 'end';
+    const group = (function find(list: typeof graph.subgraphs): string | undefined {
+      for (const entry of list) {
+        if (entry.id === id) return entry.label;
+        const inner = find(entry.children);
+        if (inner) return inner;
+      }
+    })(graph.subgraphs);
+    return node?.label || group || id;
+  };
+  const arrow = (edge: (typeof graph.edges)[number]) =>
+    edge.hasArrowStart && edge.hasArrowEnd ? '↔' : edge.hasArrowStart ? '←' : edge.hasArrowEnd ? '→' : '—';
+  return graph.edges.map((edge) => `${name(edge.source)} ${arrow(edge)} ${name(edge.target)}${edge.label ? ` (${edge.label})` : ''}`).join('; ');
+}
+
+/**
+ * Check the renderer's SVG against the allowlist, drop attributes it does not
+ * name, and give its ids the diagram's prefix so two diagrams on one page
+ * never share a marker. Returns undefined for an element the allowlist does
+ * not name or a value that could reach outside the page, such as a `style`
+ * whose fill is a remote `url()`.
+ */
+function clean(svg: string, prefix: string): { svg: string; width: number } | undefined {
+  // The renderer's own stylesheet loads a web font and styles every SVG on the
+  // page; prose.css styles diagrams from the tokens instead.
+  let body = svg.replace(/<style>[\s\S]*?<\/style>/, '');
+  if (/<style|<!--|<!\[CDATA\[|<\?/.test(body)) return undefined;
+  const pattern = /^<(\/?)([a-zA-Z][\w-]*)((?:\s+[^\s=>/"]+="[^"<>]*")*)\s*(\/?)>$/;
+  // Every tag must be one the allowlist names, written in the one form checked here.
+  for (const [written] of body.matchAll(/<[^>]*>?/g)) {
+    const parts = written.match(pattern);
+    if (!parts || !elements.has(parts[2])) return undefined;
+  }
+  let safe = true;
+  body = body.replace(/<[^>]*>/g, (written) => {
+    const [, close, name, attrs, self] = written.match(pattern)!;
+    if (close) return `</${name}>`;
+    const kept: string[] = [];
+    for (const [, key, value] of attrs.matchAll(/\s+([^\s=>/]+)="([^"]*)"/g)) {
+      if (key === 'style' && name === 'svg') continue;
+      if (key.startsWith('data-')) {
+        kept.push(` ${key}="${value}"`);
+        continue;
+      }
+      if (!attributes.has(key)) continue;
+      if (unsafeValue.test(value.replace(/&quot;|&#39;/g, '"'))) safe = false;
+      kept.push(` ${key}="${value}"`);
+    }
+    return `<${name}${kept.join('')}${self ? ' /' : ''}>`;
+  });
+  if (!safe) return undefined;
+  body = body
+    .replace(/(?<=\s)id="([^"]+)"/g, `id="${prefix}-$1"`)
+    .replace(/(?<=\s(?:marker-start|marker-end|fill|stroke))="url\(#([^)"]+)\)"/g, `="url(#${prefix}-$1)"`);
+  const width = Number(body.match(/<svg[^>]*\bwidth="([\d.]+)"/)?.[1]);
+  if (!Number.isFinite(width)) return undefined;
+  return { svg: body.trim(), width };
+}
+
+/**
+ * Draw one Mermaid block as a figure of static SVG, or return undefined when
+ * the block is a kind quire does not draw or the renderer refuses it. `index`
+ * tells apart identical blocks on one page.
+ */
+export function renderMermaidFigure(source: string, index = 0, options: MermaidOptions = {}): string | undefined {
+  const { title, description, body } = accessibility(source);
+  const first = body.split('\n').map((line) => line.trim()).find((line) => line && !line.startsWith('%%')) ?? '';
+  const found = kinds.find((entry) => entry.pattern.test(first));
+  if (!found) return undefined;
+  const id = `quire-mermaid-${createHash('sha256').update(source).digest('hex').slice(0, 8)}-${index}`;
+  let drawn: ReturnType<typeof clean>;
+  let summary: string;
+  try {
+    drawn = clean(renderMermaidSVG(body, { transparent: true, padding: 16 }), id);
+    summary = description ?? describe(body);
+  } catch {
+    return undefined;
+  }
+  if (!drawn) return undefined;
+  const svg = drawn.svg.replace(
+    /^<svg([^>]*)>/,
+    `<svg$1 role="img" aria-labelledby="${id}-title" aria-describedby="${id}-desc" style="--diagram-width:${drawn.width}px"><title id="${id}-title">${escape(title ?? found.name)}</title><desc id="${id}-desc">${escape(summary)}</desc>`,
+  );
+  const text =
+    options.source === false
+      ? ''
+      : `<details class="quire-diagram-source" data-pagefind-ignore><summary>Mermaid source</summary><pre><code>${escape(source.replace(/\n+$/, ''))}</code></pre></details>`;
+  // One line: the figure is spliced into Markdown as raw HTML, which a blank line would end.
+  return `<figure class="quire-diagram" data-quire-diagram="${found.kind}">${svg.replace(/\n\s*/g, '')}${text}</figure>`;
+}
+
+/**
+ * Draw fenced `mermaid` blocks in Markdown and MDX as static SVG at build
+ * time: flowcharts and state diagrams. The page ships no script and fetches
+ * nothing. A block of another kind, or one the renderer refuses, stays a code
+ * block, and the build warns about it.
+ */
+export default function mermaid(options: MermaidOptions = {}): AstroIntegration {
+  return {
+    name: '@d0ssant0s/quire/mermaid',
+    hooks: {
+      'astro:config:setup': ({ config, logger }) => {
+        const processor = config.markdown.processor as { name?: string; options?: { mdastPlugins?: unknown[] } } | undefined;
+        if (processor?.name !== 'satteri' || !Array.isArray(processor.options?.mdastPlugins)) {
+          logger.warn('Mermaid diagrams need the default Markdown processor (Sätteri); fenced mermaid blocks stay code blocks.');
+          return;
+        }
+        processor.options.mdastPlugins.push(() => {
+          let index = 0;
+          return {
+            name: 'quire-mermaid',
+            options: { position: true },
+            code(node: { lang?: string | null; value: string; position?: { start: { line: number } } }, ctx: { fileURL?: URL }) {
+              if (node.lang !== 'mermaid') return undefined;
+              const figure = renderMermaidFigure(node.value, index++, options);
+              if (figure) return { raw: figure, mdxExpressions: false };
+              const where = ctx.fileURL ? `${ctx.fileURL.pathname}:${node.position?.start.line ?? '?'}` : 'a Markdown file';
+              logger.warn(`${where}: quire draws only flowcharts and state diagrams that use no outside resources; this mermaid block stays a code block.`);
+              return undefined;
+            },
+          };
+        });
+      },
+    },
+  };
+}

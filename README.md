@@ -13,7 +13,8 @@ quire is an independent project, not affiliated with or endorsed by Astro.
 Early. The package holds the design tokens, the reading styles for rendered
 Markdown, the Tailwind theme over them, the page shell as Astro components, and
 an integration that wires Tailwind and dual-theme code highlighting into the
-build, and the first interactive component, a live search.
+build, an opt-in integration that draws Mermaid diagrams at build time, and
+the first interactive component, a live search.
 
 ## Use
 
@@ -386,6 +387,66 @@ come from the heading's and the language's text and are set as text. Headings
 inside a `<details>`, and anything inside an island or an element with
 `data-quire-no-controls`, get no control.
 
+## Mermaid diagrams
+
+Fenced `mermaid` blocks in Markdown and MDX can be drawn as diagrams at build
+time. It is opt in, through a second integration from its own entry point, so
+a site without it loads nothing for it:
+
+```js
+// astro.config.mjs
+import { defineConfig } from 'astro/config';
+import quire from '@d0ssant0s/quire';
+import mermaid from '@d0ssant0s/quire/mermaid';
+
+export default defineConfig({ integrations: [quire(), mermaid()] });
+```
+
+````md
+```mermaid
+flowchart LR
+  accTitle: How a change reaches readers
+  accDescr: A change is written, reviewed and published.
+  write[Write] --> review{Review passes?}
+  review -- no --> write
+  review -- yes --> publish[Publish]
+```
+````
+
+quire draws flowcharts (`flowchart`, `graph`) and state diagrams
+(`stateDiagram`, `stateDiagram-v2`) with
+[beautiful-mermaid](https://github.com/lukilabs/beautiful-mermaid), in Node,
+while Markdown is rendered: no browser in the build, no service, and no script
+or web font for the reader. Each becomes a `<figure class="quire-diagram">`
+holding inline SVG, framed like a table, inside `quire-prose`:
+
+- **Theme.** The SVG paints with the tokens, so it follows the theme switch and
+  the system scheme, and the system's colours under forced colours. A colour
+  the source sets itself (`style`, `classDef`) is kept as written in both
+  themes.
+- **Narrow screens.** A diagram is drawn at its own size and shrinks with the
+  column to three quarters of it; on a narrower column it scrolls in its frame.
+- **Screen readers.** The SVG is an image named by `accTitle`, a front-matter
+  `title`, or else its kind, and described by `accDescr`, or else by its
+  connections in the source's order: `Draft → Review (submit); …`.
+- **Text.** The Mermaid source follows in a closed "Mermaid source" disclosure,
+  which Pagefind does not index. `mermaid({ source: false })` leaves it out.
+- **Safety.** Labels are text, never markup. The SVG is checked against a list
+  of the elements and attributes the renderer writes; ids are made unique to
+  the diagram. A block whose SVG would name an outside resource, such as a
+  `style` with a remote `url()`, is not drawn.
+
+Any other Mermaid kind (sequence, class, pie, …), a block the renderer refuses,
+or one that fails the check stays a highlighted code block, and the build warns
+with the file and line. Other code fences are untouched. `click` lines are
+ignored: a diagram has no links. The layout is beautiful-mermaid's and can
+differ from mermaid.js's for the same source. The integration needs Astro's
+default Markdown processor, Sätteri; with another, it warns and draws nothing.
+
+The renderer lays out with [elkjs](https://github.com/kieler/elkjs), licensed
+EPL-2.0 or GPL-3.0-or-later; it runs only in the site's build, and the pages
+ship none of its code.
+
 ## Reading classes
 
 Rendered Markdown has no element to put a utility on, so its styles are classes
@@ -401,6 +462,7 @@ own classes or another library's, such as Tailwind's `prose`.
 | `quire-source-text` | Free text kept as written, in a `<pre>` |
 | `quire-accordion` | A `<details>` whose summary is a heading |
 | `quire-figure` | A diagram the browser draws |
+| `quire-diagram`, `quire-diagram-source` | A Mermaid diagram quire drew, and its source; the `mermaid()` integration writes both |
 
 ## Theming
 
@@ -441,7 +503,9 @@ Tailwind generates the utilities the example uses and no others. It also
 refuses a reading class without the `quire-` prefix and a component colour
 that bypasses the tokens, packs the package and verifies that it ships `LICENSE`
 and `THIRD-PARTY-NOTICES.md` and none of the repository's tooling.
-It checks public files for private tracker references. See
+It checks public files for private tracker references, tests what the Mermaid
+integration draws, leaves as code and lets through, and builds sites that
+install the packed package, one of them with `mermaid()`. See
 [CONTRIBUTING.md](CONTRIBUTING.md) for the commit hook and optional external
 deny-list.
 
@@ -449,7 +513,8 @@ deny-list.
 system scheme, highlighted code, the shell at desktop and phone widths, the
 menu button on both, the theme switch and what it remembers, the current-page
 mark and the contents rail, the copy controls, tables scrolling in their frame, a linked source
-line, the scrollbars that show only when wanted and reduced motion:
+line, the scrollbars that show only when wanted, reduced motion, and the Mermaid
+diagrams in both themes and on a phone:
 
 ```sh
 mise exec -- npx playwright install chromium   # once; or set CHROMIUM=/path/to/chromium

@@ -7,8 +7,9 @@
 //
 // Two builds: with `quire({ vue: true })` and a hydrated Search.vue, both with
 // an endpoint and wrapped by a site component that passes a `pagefindSource`,
-// which must build and ship the islands; and with `quire()` and no components, whose pages
-// must ship no script at all.
+// which must build and ship the islands; with `quire()` and no components, whose pages
+// must ship no script at all; and with `quire()` and `mermaid()`, whose Markdown page
+// must have its diagram drawn as SVG and ship no script.
 //
 // The install takes packages from the local npm cache and reaches the registry
 // only for those the cache lacks.
@@ -39,7 +40,7 @@ try {
   if (!packed.ok) throw new Error(`npm pack failed\n${packed.output}`);
   const tarball = join(work, packed.output.trim().split('\n').pop());
 
-  const site = (name, { config, page, files = {} }) => {
+  const site = (name, { config, imports = '', page, files = {} }) => {
     const dir = join(work, name);
     mkdirSync(join(dir, 'src/pages'), { recursive: true });
     mkdirSync(join(dir, 'src/styles'), { recursive: true });
@@ -47,7 +48,7 @@ try {
       join(dir, 'package.json'),
       JSON.stringify({ name, private: true, type: 'module', dependencies: { '@d0ssant0s/quire': `file:${tarball}`, astro, tailwindcss } }),
     );
-    writeFileSync(join(dir, 'astro.config.mjs'), `import { defineConfig } from 'astro/config';\nimport quire from '@d0ssant0s/quire';\nexport default defineConfig({ integrations: [${config}] });\n`);
+    writeFileSync(join(dir, 'astro.config.mjs'), `import { defineConfig } from 'astro/config';\nimport quire from '@d0ssant0s/quire';\n${imports}export default defineConfig({ integrations: [${config}] });\n`);
     writeFileSync(join(dir, 'src/styles/site.css'), "@import 'tailwindcss';\n@import '@d0ssant0s/quire/theme.css';\n");
     writeFileSync(join(dir, 'src/pages/index.astro'), page);
     for (const [path, content] of Object.entries(files)) {
@@ -86,7 +87,38 @@ import '../styles/site.css';
 `,
   });
 
-  for (const dir of [withVue, withoutVue]) {
+  const withMermaid = site('with-mermaid', {
+    config: 'quire(), mermaid()',
+    imports: "import mermaid from '@d0ssant0s/quire/mermaid';\n",
+    page: `---
+import '../styles/site.css';
+---
+<html lang="en"><head><title>home</title></head><body><a href="/diagram/">Diagram</a></body></html>
+`,
+    files: {
+      'src/layouts/Doc.astro': `---
+import '../styles/site.css';
+---
+<html lang="en"><head><title>diagram</title></head><body><article class="quire-prose"><slot /></article></body></html>
+`,
+      'src/pages/diagram.md': `---
+layout: ../layouts/Doc.astro
+---
+
+\`\`\`mermaid
+stateDiagram-v2
+  [*] --> Draft
+  Draft --> [*]
+\`\`\`
+
+\`\`\`js
+const kept = true;
+\`\`\`
+`,
+    },
+  });
+
+  for (const dir of [withVue, withoutVue, withMermaid]) {
     const installed = runNpm(dir, ['install', '--prefer-offline', '--no-audit', '--no-fund'], 'npm install');
     if (!installed.ok) throw new Error(`npm install failed in ${dir}\n${installed.output}`);
     if (!existsSync(join(dir, 'node_modules/@d0ssant0s/quire/src/index.ts'))) throw new Error(`quire is not under node_modules in ${dir}`);
@@ -122,6 +154,15 @@ import '../styles/site.css';
     const scripts = files(withoutVue, '.js');
     if (scripts.length > 0) fail(`quire() without vue: the build emitted script files: ${scripts.join(', ')}`);
   }
+
+  const diagrams = build(withMermaid);
+  if (!diagrams.ok) fail('quire() with mermaid() installed from node_modules: astro build failed', diagrams.output);
+  else {
+    const html = readFileSync(join(withMermaid, 'dist/diagram/index.html'), 'utf8');
+    if (!/<figure class="quire-diagram" data-quire-diagram="state"><svg /.test(html)) fail('mermaid(): the mermaid block was not drawn as SVG');
+    if (!html.includes('data-language="js"')) fail('mermaid(): the js block is no longer highlighted code');
+    if (/<script/.test(html) || files(withMermaid, '.js').length > 0) fail('mermaid(): the diagram page ships a script');
+  }
 } catch (error) {
   fail(error.message);
 } finally {
@@ -132,4 +173,4 @@ if (problems.length > 0) {
   console.error(`check-install: ${problems.length} problem(s)\n\n${problems.join('\n\n')}`);
   process.exit(1);
 }
-console.log('check-install: quire installed from node_modules builds with and without vue, and a site without vue ships no script');
+console.log('check-install: quire installed from node_modules builds with and without vue and with mermaid, and a site without vue ships no script');

@@ -30,7 +30,7 @@ function track(root, name, content) {
 
 test('checks tracked files, accepts GitHub references and SPDX licenses', (t) => {
   const root = repository(t);
-  track(root, 'notes.md', '#12 https://github.com/d0ssant0s/quire/issues/1\nBSD-3-Clause LGPL-3.0-or-later MPL-2.0 UTF-8\n');
+  track(root, 'notes.md', '#12 https://github.com/d0ssant0s/quire/issues/1\nBSD-3-Clause LGPL-3.0-or-later MPL-2.0 EPL-2.0 UTF-8\n');
   writeFileSync(join(root, 'untracked.md'), trackerId);
   assert.equal(check(root).status, 0);
   track(root, 'notes.md', `See ${trackerId}\n`);

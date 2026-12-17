@@ -65,6 +65,44 @@
   .quire-prose .quire-figure { margin: 0 0 14px; padding: 16px; border: 1px solid var(--quire-border); border-radius: var(--quire-radius); background: var(--quire-surface); overflow-x: auto; text-align: center; }
   .quire-prose .quire-figure svg { max-width: 100%; height: auto; }
 
+  /* A Mermaid diagram quire drew at build time (@d0ssant0s/quire/mermaid).
+     It is drawn at its own size and shrinks with the column to three quarters
+     of it, where its smallest label is still about 8px; narrower, the frame
+     scrolls. Its colours are the tokens, so it follows the theme. The --_
+     properties are the ones the renderer's SVG paints with. */
+  .quire-prose .quire-diagram { margin: 0 0 14px; padding: 16px; border: 1px solid var(--quire-border); border-radius: var(--quire-radius); background: var(--quire-surface); overflow-x: auto; }
+  .quire-prose .quire-diagram > svg {
+    display: block; margin-inline: auto; height: auto;
+    width: var(--diagram-width); max-width: 100%; min-width: calc(var(--diagram-width) * 0.75);
+    font-family: var(--quire-font-sans);
+    --bg: var(--quire-surface);
+    --fg: var(--quire-fg);
+    --_text: var(--quire-fg);
+    --_text-sec: var(--quire-muted);
+    --_text-muted: var(--quire-muted);
+    --_text-faint: var(--quire-muted);
+    --_line: var(--quire-muted);
+    --_arrow: var(--quire-muted);
+    --_node-fill: var(--quire-subtle);
+    --_node-stroke: var(--quire-border-strong);
+    --_group-fill: var(--quire-surface);
+    --_group-hdr: var(--quire-subtle);
+    --_inner-stroke: var(--quire-border);
+    --_key-badge: var(--quire-subtle);
+  }
+  /* Forced colours do not reach SVG paint, so the diagram takes the system's. */
+  @media (forced-colors: active) {
+    .quire-prose .quire-diagram > svg {
+      --bg: Canvas; --fg: CanvasText; --_text: CanvasText; --_text-sec: CanvasText; --_text-muted: CanvasText; --_text-faint: CanvasText;
+      --_line: CanvasText; --_arrow: CanvasText; --_node-fill: Canvas; --_node-stroke: CanvasText; --_group-fill: Canvas;
+      --_group-hdr: Canvas; --_inner-stroke: CanvasText; --_key-badge: Canvas;
+    }
+  }
+  .quire-prose .quire-diagram-source { margin: 12px 0 0; padding: 0; border: 0; font-size: 13px; }
+  .quire-prose .quire-diagram-source > summary { color: var(--quire-muted); font-weight: 400; width: max-content; }
+  .quire-prose .quire-diagram-source > summary:focus-visible { outline: 2px solid var(--quire-accent); outline-offset: 2px; border-radius: 4px; }
+  .quire-prose .quire-diagram-source > pre { margin: 8px 0 0; }
+
   /* The document's facts line: status, sections and place. Each separator sits
      in the gap before its fact, so a fact that wraps takes its separator
      outside the clipped box rather than leading the line. */

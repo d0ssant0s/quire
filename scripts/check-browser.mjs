@@ -2,8 +2,8 @@
 // highlighted code, the page shell at desktop and phone widths, the sidebar and
 // contents tree, a table that scrolls in its frame, a targeted source line,
 // reduced motion, the scrollbars that show only when wanted, the search: against a stand-in endpoint, a stand-in source
-// function and the example's own Pagefind index, and the glossary filter and
-// definition dialog.
+// function and the example's own Pagefind index, the glossary filter and
+// definition dialog, and the Mermaid diagrams drawn at build time.
 //
 // CHROMIUM names a Chromium binary to use; without it Playwright uses its own,
 // which `npx playwright install chromium` downloads.
@@ -1310,6 +1310,54 @@ expect('the served HTML has the status region and no control', [served.includes(
   await page.close();
 }
 
+// Mermaid diagrams drawn at build time: static SVG named for screen readers,
+// painted from the tokens in both themes, labels inside their boxes, nothing
+// fetched from elsewhere, and on a phone a wide diagram scrolls in its frame
+// instead of widening the page or shrinking past three quarters.
+for (const scheme of ['light', 'dark']) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: scheme });
+  const outside = [];
+  page.on('request', (request) => {
+    if (!request.url().startsWith(base)) outside.push(request.url());
+  });
+  await page.goto(`${base}/diagrams/`);
+  await page.waitForLoadState('networkidle');
+  expect(`${scheme}: diagrams drawn`, await page.locator('.quire-prose figure.quire-diagram > svg').count(), 3);
+  expect(`${scheme}: kinds drawn`, (await page.$$eval('figure.quire-diagram', (figures) => figures.map((figure) => figure.dataset.quireDiagram))).join(), 'flowchart,state,flowchart');
+  expect(`${scheme}: other fences stay highlighted code`, (await page.$$eval('.quire-prose pre.astro-code', (blocks) => blocks.map((block) => block.dataset.language))).join(), 'mermaid,js');
+  expect(`${scheme}: the flowchart is an image named by accTitle`, await page.getByRole('img', { name: 'How a change reaches readers' }).count(), 1);
+  expect(`${scheme}: the state diagram is described by its transitions`, await page.$eval('figure[data-quire-diagram="state"] svg', (svg) => document.getElementById(svg.getAttribute('aria-describedby'))?.textContent), 'start → Draft; Draft → Review (submit); Review → Draft (request changes); Review → Published (approve); Published → Archived (retire); Archived → end');
+  expect(`${scheme}: diagrams fetch nothing from elsewhere`, outside.join(), '');
+  const paint = await page.$eval('figure.quire-diagram g.node text', (text) => ({ text: getComputedStyle(text).fill, fg: getComputedStyle(document.body).color }));
+  expect(`${scheme}: diagram labels take the text colour`, paint.text, paint.fg);
+  const overflowing = await page.$$eval('figure.quire-diagram g.node', (nodes) =>
+    nodes.flatMap((node) => {
+      const box = node.querySelector('rect, polygon, path')?.getBBox();
+      const text = node.querySelector('text')?.getBBox();
+      return box && text && text.width > box.width ? [node.dataset.label] : [];
+    }),
+  );
+  expect(`${scheme}: labels fit their boxes`, overflowing.join(), '');
+  await page.close();
+}
+{
+  const page = await browser.newPage({ viewport: { width: 375, height: 800 } });
+  await page.goto(`${base}/diagrams/`);
+  const layout = await page.evaluate(() => {
+    const wide = document.querySelectorAll('figure.quire-diagram')[2];
+    const svg = wide.querySelector('svg');
+    return {
+      page: document.documentElement.scrollWidth <= innerWidth,
+      scrolls: wide.scrollWidth > wide.clientWidth,
+      scale: svg.getBoundingClientRect().width / Number(svg.getAttribute('width')),
+    };
+  });
+  expect('phone: diagrams leave the page its width', layout.page, true);
+  expect('phone: a wide diagram scrolls in its frame', layout.scrolls, true);
+  expect('phone: a wide diagram shrinks no further than three quarters', Math.round(layout.scale * 100), 75);
+  await page.close();
+}
+
 // What a reader downloads: the page's scripts, compressed, before and after
 // the search is first used. The budget catches a framework or kit grown by
 // accident; the figures are printed for comparison. The page that searches
@@ -1364,4 +1412,4 @@ if (problems.length) {
   for (const problem of problems) console.error(`check-browser: ${problem}`);
   process.exit(1);
 }
-console.log('check-browser: themes, code, shell, menu, theme switch, sidebar, contents tree, navigation style, narrow screens and focus, search (endpoint, source, site-driven and Pagefind), glossary filter and definition, copy controls, tables and source lines ok');
+console.log('check-browser: themes, code, shell, menu, theme switch, sidebar, contents tree, navigation style, narrow screens and focus, search (endpoint, source, site-driven and Pagefind), glossary filter and definition, copy controls, tables, source lines and diagrams ok');

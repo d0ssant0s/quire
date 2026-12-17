@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { lstatSync, readFileSync, readlinkSync } from 'node:fs';
 
 // SPDX identifiers and character encodings are not tracker keys.
-const publicIdentifiers = /\b(?:BSD-[234]-Clause|(?:A?GPL|LGPL)-\d\.\d(?:-only|-or-later)?|MPL-[2]\.0|CC-BY(?:-SA)?-\d\.\d|CC0-[1]\.0|UTF-8)\b/g;
+const publicIdentifiers = /\b(?:BSD-[234]-Clause|(?:A?GPL|LGPL)-\d\.\d(?:-only|-or-later)?|MPL-[2]\.0|EPL-[12]\.0|CC-BY(?:-SA)?-\d\.\d|CC0-[1]\.0|UTF-8)\b/g;
 const trackerId = /\b[A-Z][0-9A-Z]*-\d+\b/;
 
 function privatePatterns() {
