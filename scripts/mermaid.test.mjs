@@ -93,3 +93,13 @@ test('ids differ between diagrams, and between two copies of one diagram', () =>
   const html = renderMermaidFigure(state, 0);
   for (const [, ref] of html.matchAll(/url\(#([^)]+)\)/g)) assert.ok(first.includes(ref), ref);
 });
+
+test('a block left to the browser is named by its kind and keeps its code', async () => {
+  const { mermaidKind, pendingTags } = await import('../src/mermaid.ts');
+  assert.deepEqual(mermaidKind('sequenceDiagram\n  A->>B: hi'), { kind: 'sequenceDiagram', name: 'Sequence diagram' });
+  assert.deepEqual(mermaidKind('---\ntitle: X\n---\nxychart-beta\n  bar [1]'), { kind: 'xychart', name: 'XY chart' });
+  assert.deepEqual(mermaidKind('%% note\npie\n "a": 1'), { kind: 'pie', name: 'Pie chart' });
+  assert.deepEqual(mermaidKind('"><script>\n'), { kind: 'diagram', name: 'Diagram' });
+  assert.deepEqual(pendingTags('gantt\n  title T'), ['<div class="quire-diagram-pending" data-quire-mermaid="gantt" data-quire-name="Gantt chart">', '</div>']);
+  assert.match(pendingTags('pie', { source: false })[0], / data-quire-source-shown="false">$/);
+});

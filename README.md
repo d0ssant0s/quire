@@ -438,14 +438,51 @@ holding inline SVG, framed like a table, inside `quire-prose`:
 
 Any other Mermaid kind (sequence, class, pie, …), a block the renderer refuses,
 or one that fails the check stays a highlighted code block, and the build warns
-with the file and line. Other code fences are untouched. `click` lines are
-ignored: a diagram has no links. The layout is beautiful-mermaid's and can
-differ from mermaid.js's for the same source. The integration needs Astro's
-default Markdown processor, Sätteri; with another, it warns and draws nothing.
+with the file and line, unless the browser draws it (below). Other code fences
+are untouched. `click` lines are ignored: a diagram has no links. The layout is
+beautiful-mermaid's and can differ from mermaid.js's for the same source. The
+integration needs Astro's default Markdown processor, Sätteri; with another, it
+warns and draws nothing.
 
 The renderer lays out with [elkjs](https://github.com/kieler/elkjs), licensed
 EPL-2.0 or GPL-3.0-or-later; it runs only in the site's build, and the pages
 ship none of its code.
+
+### Drawing the other kinds in the browser
+
+`mermaid({ browser: true })` has [mermaid.js](https://mermaid.js.org) draw, in
+the reader's browser, every mermaid block quire leaves as code: all of
+Mermaid's kinds. Flowcharts and state diagrams are still drawn at build time.
+The site installs mermaid.js itself, because it is large (about 200 MB
+installed) and only these sites need it; without it the build stops and says
+what to install:
+
+```sh
+npm install mermaid@^12.4.1
+```
+
+```js
+export default defineConfig({ integrations: [quire(), mermaid({ browser: true })] });
+```
+
+- **What readers download.** Every page gets a loader of about 2 kB
+  compressed. On a page with such a block it loads quire's drawing code and
+  mermaid.js, about 400 kB compressed for a sequence diagram and a pie chart.
+  Vite warns that some of mermaid.js's chunks are large; that is expected.
+- **Without script.** The block stays the highlighted code, which is also what
+  Pagefind indexes. With script, the drawing replaces it once mermaid.js has
+  loaded, so the page moves.
+- **Theme.** mermaid.js draws with its `base` theme, coloured from the tokens,
+  and draws again when the theme switch or the system scheme changes.
+- **Screen readers and text.** The SVG is an image named by `accTitle` and
+  described by `accDescr`, which mermaid.js reads, or named by its kind
+  ("Sequence diagram"). The code follows in the same "Mermaid source"
+  disclosure, or is hidden with `source: false`.
+- **Safety.** mermaid.js runs with `securityLevel: 'strict'`. quire then removes
+  scripts, event handlers, links, embedded documents and anything naming an
+  outside resource from the SVG. A block mermaid.js refuses stays code.
+- **Narrow screens.** The drawing follows the same rule as the build's: its own
+  size, down to three quarters, then it scrolls in its frame.
 
 ## Reading classes
 
@@ -462,7 +499,7 @@ own classes or another library's, such as Tailwind's `prose`.
 | `quire-source-text` | Free text kept as written, in a `<pre>` |
 | `quire-accordion` | A `<details>` whose summary is a heading |
 | `quire-figure` | A diagram the browser draws |
-| `quire-diagram`, `quire-diagram-source` | A Mermaid diagram quire drew, and its source; the `mermaid()` integration writes both |
+| `quire-diagram`, `quire-diagram-source`, `quire-diagram-pending` | A Mermaid diagram quire drew, its source, and a block left to the browser; the `mermaid()` integration writes them |
 
 ## Theming
 
@@ -505,7 +542,8 @@ that bypasses the tokens, packs the package and verifies that it ships `LICENSE`
 and `THIRD-PARTY-NOTICES.md` and none of the repository's tooling.
 It checks public files for private tracker references, tests what the Mermaid
 integration draws, leaves as code and lets through, and builds sites that
-install the packed package, one of them with `mermaid()`. See
+install the packed package, with `mermaid()` and with `mermaid({ browser: true })`,
+which must stop when the site lacks mermaid. See
 [CONTRIBUTING.md](CONTRIBUTING.md) for the commit hook and optional external
 deny-list.
 
@@ -514,7 +552,8 @@ system scheme, highlighted code, the shell at desktop and phone widths, the
 menu button on both, the theme switch and what it remembers, the current-page
 mark and the contents rail, the copy controls, tables scrolling in their frame, a linked source
 line, the scrollbars that show only when wanted, reduced motion, and the Mermaid
-diagrams in both themes and on a phone:
+diagrams, drawn at build time and in the browser, in both themes, after a theme
+switch, without script and on a phone:
 
 ```sh
 mise exec -- npx playwright install chromium   # once; or set CHROMIUM=/path/to/chromium

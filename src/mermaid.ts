@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import type { AstroIntegration } from 'astro';
 import { parseMermaid, renderMermaidSVG } from 'beautiful-mermaid';
 
@@ -8,6 +9,12 @@ export interface MermaidOptions {
    * `<details>`, as a text version to read and copy. Default true.
    */
   source?: boolean;
+  /**
+   * Draw every mermaid block quire cannot draw at build time in the reader's
+   * browser, with mermaid.js, which the site installs. Pages get a small
+   * script that loads mermaid.js only where such a block is. Default false.
+   */
+  browser?: boolean;
 }
 
 /** The diagram kinds drawn; any other Mermaid block stays a code block. */
@@ -153,33 +160,84 @@ export function renderMermaidFigure(source: string, index = 0, options: MermaidO
   return `<figure class="quire-diagram" data-quire-diagram="${found.kind}">${svg.replace(/\n\s*/g, '')}${text}</figure>`;
 }
 
+/** What the browser names a diagram quire leaves to mermaid.js, by its first word. */
+const names: Record<string, string> = {
+  sequenceDiagram: 'Sequence diagram', classDiagram: 'Class diagram', erDiagram: 'Entity relationship diagram',
+  gantt: 'Gantt chart', pie: 'Pie chart', journey: 'User journey', gitGraph: 'Git graph', mindmap: 'Mind map',
+  timeline: 'Timeline', quadrantChart: 'Quadrant chart', xychart: 'XY chart', sankey: 'Sankey diagram',
+  block: 'Block diagram', packet: 'Packet diagram', architecture: 'Architecture diagram', kanban: 'Kanban board',
+  requirementDiagram: 'Requirement diagram', radar: 'Radar chart', treemap: 'Treemap', flowchart: 'Flowchart',
+  graph: 'Flowchart', stateDiagram: 'State diagram', C4Context: 'C4 diagram', C4Container: 'C4 diagram',
+  C4Component: 'C4 diagram', C4Dynamic: 'C4 diagram', C4Deployment: 'C4 diagram',
+};
+
+/** The kind of a Mermaid block, from its first word, and what to call it. */
+export function mermaidKind(source: string): { kind: string; name: string } {
+  const body = source.replace(/^\s*---\n[\s\S]*?\n---\s*\n/, '');
+  const first = body.split('\n').map((line) => line.trim()).find((line) => line && !line.startsWith('%%')) ?? '';
+  const word = first.match(/^[A-Za-z0-9]+/)?.[0] ?? '';
+  const key = word.replace(/-?(?:beta|v2)$/, '');
+  return { kind: /^[A-Za-z0-9]+$/.test(key) ? key : 'diagram', name: names[key] ?? 'Diagram' };
+}
+
+/**
+ * The opening and closing tags quire puts around a mermaid block it leaves to
+ * the reader's browser. The block between them stays the highlighted code the
+ * build writes, which is also what a reader without script sees.
+ */
+export function pendingTags(source: string, options: MermaidOptions = {}): [string, string] {
+  const { kind, name } = mermaidKind(source);
+  const shown = options.source === false ? ' data-quire-source-shown="false"' : '';
+  return [`<div class="quire-diagram-pending" data-quire-mermaid="${kind}" data-quire-name="${escape(name)}"${shown}>`, '</div>'];
+}
+
+/** Whether `mermaid` can be imported from the site, looking up from its root. */
+function installed(root: URL): boolean {
+  for (let dir = new URL('./', root); ; dir = new URL('../', dir)) {
+    if (existsSync(new URL('node_modules/mermaid/package.json', dir))) return true;
+    if (dir.pathname === '/') return false;
+  }
+}
+
 /**
  * Draw fenced `mermaid` blocks in Markdown and MDX as static SVG at build
  * time: flowcharts and state diagrams. The page ships no script and fetches
- * nothing. A block of another kind, or one the renderer refuses, stays a code
- * block, and the build warns about it.
+ * nothing. With `browser: true`, every other mermaid block is drawn by
+ * mermaid.js in the reader's browser, which the site installs itself; without
+ * it such a block stays a code block, and the build warns about it.
  */
 export default function mermaid(options: MermaidOptions = {}): AstroIntegration {
   return {
     name: '@d0ssant0s/quire/mermaid',
     hooks: {
-      'astro:config:setup': ({ config, logger }) => {
+      'astro:config:setup': ({ config, logger, injectScript }) => {
         const processor = config.markdown.processor as { name?: string; options?: { mdastPlugins?: unknown[] } } | undefined;
         if (processor?.name !== 'satteri' || !Array.isArray(processor.options?.mdastPlugins)) {
           logger.warn('Mermaid diagrams need the default Markdown processor (Sätteri); fenced mermaid blocks stay code blocks.');
           return;
+        }
+        if (options.browser) {
+          if (!installed(config.root)) {
+            throw new Error('mermaid({ browser: true }) draws diagrams with mermaid.js, which the site installs itself: npm install mermaid@^12.4.1');
+          }
+          injectScript('page', "import '@d0ssant0s/quire/mermaid/browser';");
         }
         processor.options.mdastPlugins.push(() => {
           let index = 0;
           return {
             name: 'quire-mermaid',
             options: { position: true },
-            code(node: { lang?: string | null; value: string; position?: { start: { line: number } } }, ctx: { fileURL?: URL }) {
+            code(node: { lang?: string | null; value: string; position?: { start: { line: number } } }, ctx: { fileURL?: URL; replaceNode: (node: unknown, content: unknown[]) => void }) {
               if (node.lang !== 'mermaid') return undefined;
               const figure = renderMermaidFigure(node.value, index++, options);
               if (figure) return { raw: figure, mdxExpressions: false };
+              if (options.browser) {
+                const [open, close] = pendingTags(node.value, options);
+                ctx.replaceNode(node, [{ raw: open, mdxExpressions: false }, node, { raw: close, mdxExpressions: false }]);
+                return undefined;
+              }
               const where = ctx.fileURL ? `${ctx.fileURL.pathname}:${node.position?.start.line ?? '?'}` : 'a Markdown file';
-              logger.warn(`${where}: quire draws only flowcharts and state diagrams that use no outside resources; this mermaid block stays a code block.`);
+              logger.warn(`${where}: quire draws only flowcharts and state diagrams that use no outside resources at build time; this mermaid block stays a code block. mermaid({ browser: true }) draws it in the reader's browser.`);
               return undefined;
             },
           };

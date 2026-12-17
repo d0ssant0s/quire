@@ -44,15 +44,31 @@ flowchart LR
   source[Markdown source] --> parse[Parse] --> render[Draw the diagram] --> check[Check the SVG] --> style[Style from the tokens] --> html[Static HTML]
 ```
 
-## Other blocks
+## Drawn in the browser
 
-A Mermaid kind quire does not draw stays a code block, and so does any other
-language:
+The example sets `mermaid({ browser: true })`, so the kinds quire does not draw
+at build time are drawn by mermaid.js in the reader's browser, from the same
+colours. Without script they stay the code below.
 
 ```mermaid
-pie title Not drawn
-  "Kept as code" : 1
+sequenceDiagram
+  accTitle: A reader opens a diagram
+  participant Reader
+  participant Site
+  Reader->>Site: Open the guide
+  Site-->>Reader: HTML with the code block
+  Note over Reader: mermaid.js draws it
 ```
+
+```mermaid
+pie title Where diagrams are drawn
+  "At build time" : 3
+  "In the browser" : 2
+```
+
+## Other blocks
+
+Any other language stays highlighted code:
 
 ```js
 const unchanged = 'highlighted as before';

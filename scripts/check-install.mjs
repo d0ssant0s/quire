@@ -22,6 +22,7 @@ const root = new URL('..', import.meta.url).pathname;
 const { dependencies } = JSON.parse(readFileSync(join(root, 'examples/basic/package.json'), 'utf8'));
 const astro = dependencies.astro;
 const tailwindcss = dependencies.tailwindcss;
+const mermaidVersion = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).devDependencies.mermaid;
 
 const npm = process.env.npm_execpath ? [process.execPath, process.env.npm_execpath] : ['npm'];
 function run(cwd, command, args, what) {
@@ -40,13 +41,13 @@ try {
   if (!packed.ok) throw new Error(`npm pack failed\n${packed.output}`);
   const tarball = join(work, packed.output.trim().split('\n').pop());
 
-  const site = (name, { config, imports = '', page, files = {} }) => {
+  const site = (name, { config, imports = '', page, files = {}, extra = {} }) => {
     const dir = join(work, name);
     mkdirSync(join(dir, 'src/pages'), { recursive: true });
     mkdirSync(join(dir, 'src/styles'), { recursive: true });
     writeFileSync(
       join(dir, 'package.json'),
-      JSON.stringify({ name, private: true, type: 'module', dependencies: { '@d0ssant0s/quire': `file:${tarball}`, astro, tailwindcss } }),
+      JSON.stringify({ name, private: true, type: 'module', dependencies: { '@d0ssant0s/quire': `file:${tarball}`, astro, tailwindcss, ...extra } }),
     );
     writeFileSync(join(dir, 'astro.config.mjs'), `import { defineConfig } from 'astro/config';\nimport quire from '@d0ssant0s/quire';\n${imports}export default defineConfig({ integrations: [${config}] });\n`);
     writeFileSync(join(dir, 'src/styles/site.css'), "@import 'tailwindcss';\n@import '@d0ssant0s/quire/theme.css';\n");
@@ -118,13 +119,40 @@ const kept = true;
     },
   });
 
-  for (const dir of [withVue, withoutVue, withMermaid]) {
+  const mermaidPage = `---
+layout: ../layouts/Doc.astro
+---
+
+\`\`\`mermaid
+sequenceDiagram
+  A->>B: hello
+\`\`\`
+`;
+  const layout = `---
+import '../styles/site.css';
+---
+<html lang="en"><head><title>diagram</title></head><body><article class="quire-prose"><slot /></article></body></html>
+`;
+  const withBrowser = site('with-mermaid-browser', {
+    config: 'quire(), mermaid({ browser: true })',
+    imports: "import mermaid from '@d0ssant0s/quire/mermaid';\n",
+    extra: { mermaid: mermaidVersion },
+    page: `<html lang="en"><head><title>home</title></head><body></body></html>\n`,
+    files: { 'src/layouts/Doc.astro': layout, 'src/pages/diagram.md': mermaidPage },
+  });
+  // The same option where the site has not installed mermaid must stop the build with the fix.
+  writeFileSync(
+    join(withMermaid, 'astro.browser.config.mjs'),
+    "import { defineConfig } from 'astro/config';\nimport quire from '@d0ssant0s/quire';\nimport mermaid from '@d0ssant0s/quire/mermaid';\nexport default defineConfig({ integrations: [quire(), mermaid({ browser: true })] });\n",
+  );
+
+  for (const dir of [withVue, withoutVue, withMermaid, withBrowser]) {
     const installed = runNpm(dir, ['install', '--prefer-offline', '--no-audit', '--no-fund'], 'npm install');
     if (!installed.ok) throw new Error(`npm install failed in ${dir}\n${installed.output}`);
     if (!existsSync(join(dir, 'node_modules/@d0ssant0s/quire/src/index.ts'))) throw new Error(`quire is not under node_modules in ${dir}`);
   }
 
-  const build = (dir) => run(dir, process.execPath, [join(dir, 'node_modules/astro/bin/astro.mjs'), 'build'], 'astro build');
+  const build = (dir, ...args) => run(dir, process.execPath, [join(dir, 'node_modules/astro/bin/astro.mjs'), 'build', ...args], 'astro build');
   const files = (dir, suffix) => {
     const found = [];
     const walk = (path) => {
@@ -163,6 +191,19 @@ const kept = true;
     if (!html.includes('data-language="js"')) fail('mermaid(): the js block is no longer highlighted code');
     if (/<script/.test(html) || files(withMermaid, '.js').length > 0) fail('mermaid(): the diagram page ships a script');
   }
+
+  const missing = build(withMermaid, '--config', 'astro.browser.config.mjs');
+  if (missing.ok) fail('mermaid({ browser: true }) without mermaid installed: the build did not stop');
+  else if (!missing.output.includes('npm install mermaid@')) fail('mermaid({ browser: true }) without mermaid installed: the build stopped without saying what to install', missing.output);
+
+  const browserBuild = build(withBrowser);
+  if (!browserBuild.ok) fail('mermaid({ browser: true }) installed from node_modules: astro build failed', browserBuild.output);
+  else {
+    const html = readFileSync(join(withBrowser, 'dist/diagram/index.html'), 'utf8');
+    if (!html.includes('<div class="quire-diagram-pending" data-quire-mermaid="sequenceDiagram"')) fail('mermaid({ browser: true }): the sequence diagram is not marked for the browser');
+    if (!/<script type="module" src="\/_astro\/page\./.test(html)) fail('mermaid({ browser: true }): the page has no script to draw it');
+    if (!files(withBrowser, '.js').some((file) => /mermaid\.core\./.test(file))) fail('mermaid({ browser: true }): the build emitted no mermaid.js chunk');
+  }
 } catch (error) {
   fail(error.message);
 } finally {
@@ -173,4 +214,4 @@ if (problems.length > 0) {
   console.error(`check-install: ${problems.length} problem(s)\n\n${problems.join('\n\n')}`);
   process.exit(1);
 }
-console.log('check-install: quire installed from node_modules builds with and without vue and with mermaid, and a site without vue ships no script');
+console.log('check-install: quire installed from node_modules builds with and without vue and with mermaid at build time and in the browser, and a site without vue ships no script');

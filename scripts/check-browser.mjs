@@ -3,7 +3,8 @@
 // contents tree, a table that scrolls in its frame, a targeted source line,
 // reduced motion, the scrollbars that show only when wanted, the search: against a stand-in endpoint, a stand-in source
 // function and the example's own Pagefind index, the glossary filter and
-// definition dialog, and the Mermaid diagrams drawn at build time.
+// definition dialog, and the Mermaid diagrams drawn at build time and in the
+// browser.
 //
 // CHROMIUM names a Chromium binary to use; without it Playwright uses its own,
 // which `npx playwright install chromium` downloads.
@@ -1313,7 +1314,13 @@ expect('the served HTML has the status region and no control', [served.includes(
 // Mermaid diagrams drawn at build time: static SVG named for screen readers,
 // painted from the tokens in both themes, labels inside their boxes, nothing
 // fetched from elsewhere, and on a phone a wide diagram scrolls in its frame
-// instead of widening the page or shrinking past three quarters.
+// instead of widening the page or shrinking past three quarters. The kinds
+// left to the browser are drawn by mermaid.js from the same tokens, again when
+// the theme changes, and stay code without script.
+const atBuild = 'figure.quire-diagram:not([data-quire-drawn])';
+const inBrowser = '[data-quire-mermaid] > figure[data-quire-drawn="browser"]';
+const messageColour = (page) =>
+  page.$eval(`${inBrowser} svg .messageText`, (text) => ({ text: getComputedStyle(text).fill, fg: getComputedStyle(document.body).color }));
 for (const scheme of ['light', 'dark']) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: scheme });
   const outside = [];
@@ -1321,16 +1328,23 @@ for (const scheme of ['light', 'dark']) {
     if (!request.url().startsWith(base)) outside.push(request.url());
   });
   await page.goto(`${base}/diagrams/`);
+  await page.waitForFunction((selector) => document.querySelectorAll(`${selector} > svg`).length === 2, inBrowser);
   await page.waitForLoadState('networkidle');
-  expect(`${scheme}: diagrams drawn`, await page.locator('.quire-prose figure.quire-diagram > svg').count(), 3);
-  expect(`${scheme}: kinds drawn`, (await page.$$eval('figure.quire-diagram', (figures) => figures.map((figure) => figure.dataset.quireDiagram))).join(), 'flowchart,state,flowchart');
-  expect(`${scheme}: other fences stay highlighted code`, (await page.$$eval('.quire-prose pre.astro-code', (blocks) => blocks.map((block) => block.dataset.language))).join(), 'mermaid,js');
+  expect(`${scheme}: diagrams drawn at build time`, await page.locator(`.quire-prose ${atBuild} > svg`).count(), 3);
+  expect(`${scheme}: kinds drawn at build time`, (await page.$$eval(atBuild, (figures) => figures.map((figure) => figure.dataset.quireDiagram))).join(), 'flowchart,state,flowchart');
+  expect(`${scheme}: kinds drawn in the browser`, (await page.$$eval(inBrowser, (figures) => figures.map((figure) => figure.dataset.quireDiagram))).join(), 'sequenceDiagram,pie');
+  expect(`${scheme}: the browser's diagrams keep their code in the disclosure`, await page.locator(`${inBrowser} > details.quire-diagram-source > pre.astro-code[data-language="mermaid"]`).count(), 2);
+  expect(`${scheme}: other fences stay highlighted code`, (await page.$$eval('.quire-prose pre.astro-code:not(.quire-diagram pre)', (blocks) => blocks.map((block) => block.dataset.language))).join(), 'js');
   expect(`${scheme}: the flowchart is an image named by accTitle`, await page.getByRole('img', { name: 'How a change reaches readers' }).count(), 1);
+  expect(`${scheme}: the sequence diagram is an image named by accTitle`, await page.getByRole('img', { name: 'A reader opens a diagram' }).count(), 1);
+  expect(`${scheme}: the pie chart is an image named by its kind`, await page.getByRole('img', { name: 'Pie chart' }).count(), 1);
   expect(`${scheme}: the state diagram is described by its transitions`, await page.$eval('figure[data-quire-diagram="state"] svg', (svg) => document.getElementById(svg.getAttribute('aria-describedby'))?.textContent), 'start → Draft; Draft → Review (submit); Review → Draft (request changes); Review → Published (approve); Published → Archived (retire); Archived → end');
   expect(`${scheme}: diagrams fetch nothing from elsewhere`, outside.join(), '');
-  const paint = await page.$eval('figure.quire-diagram g.node text', (text) => ({ text: getComputedStyle(text).fill, fg: getComputedStyle(document.body).color }));
+  const paint = await page.$eval(`${atBuild} g.node text`, (text) => ({ text: getComputedStyle(text).fill, fg: getComputedStyle(document.body).color }));
   expect(`${scheme}: diagram labels take the text colour`, paint.text, paint.fg);
-  const overflowing = await page.$$eval('figure.quire-diagram g.node', (nodes) =>
+  const message = await messageColour(page);
+  expect(`${scheme}: the browser's diagram labels take the text colour`, message.text, message.fg);
+  const overflowing = await page.$$eval(`${atBuild} g.node`, (nodes) =>
     nodes.flatMap((node) => {
       const box = node.querySelector('rect, polygon, path')?.getBBox();
       const text = node.querySelector('text')?.getBBox();
@@ -1341,8 +1355,39 @@ for (const scheme of ['light', 'dark']) {
   await page.close();
 }
 {
+  // The theme switch redraws what mermaid.js drew, in the new colours.
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
+  await page.goto(`${base}/diagrams/`);
+  await page.waitForSelector(`${inBrowser} svg .messageText`);
+  const before = (await messageColour(page)).text;
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+  await page.waitForFunction(([selector, colour]) => getComputedStyle(document.querySelector(`${selector} svg .messageText`)).fill !== colour, [inBrowser, before]);
+  const after = await messageColour(page);
+  expect('a pinned dark theme redraws the browser\'s diagrams in its colours', after.text, after.fg);
+  expect('the redraw keeps one drawing per diagram', await page.locator(`${inBrowser} > svg`).count(), 2);
+  await page.close();
+}
+{
+  // Without script the reader gets the code, and a page without such blocks never loads mermaid.js.
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto(`${base}/diagrams/`);
+  expect('without script the browser\'s kinds stay code', await page.locator('[data-quire-mermaid] > pre.astro-code[data-language="mermaid"]').count(), 2);
+  await context.close();
+  const guide = await browser.newPage();
+  const scripts = [];
+  guide.on('request', (request) => {
+    if (request.resourceType() === 'script') scripts.push(new URL(request.url()).pathname);
+  });
+  await guide.goto(`${base}/guide/`);
+  await guide.waitForLoadState('networkidle');
+  expect('a page without mermaid blocks loads no mermaid.js', scripts.filter((path) => /mermaid/i.test(path)).join(), '');
+  await guide.close();
+}
+{
   const page = await browser.newPage({ viewport: { width: 375, height: 800 } });
   await page.goto(`${base}/diagrams/`);
+  await page.waitForFunction((selector) => document.querySelectorAll(`${selector} > svg`).length === 2, inBrowser);
   const layout = await page.evaluate(() => {
     const wide = document.querySelectorAll('figure.quire-diagram')[2];
     const svg = wide.querySelector('svg');
@@ -1393,6 +1438,16 @@ for (const [label, path, query] of [['endpoint', '/guide/', 'tables'], ['Pagefin
   console.log(`check-browser: ${label} page: quire's scripts ${kB(loaded)} gzip on load${afterSearch}${engine ? `, plus Pagefind's ${kB(engine)}` : ''}`);
   if (used > 80 * 1024) problems.push(`the ${label} page downloads ${kB(used)} of compressed scripts, over the 80 kB budget`);
   if (engine > 32 * 1024) problems.push(`the ${label} page downloads ${kB(engine)} of Pagefind's compressed scripts, over the 32 kB budget`);
+}
+
+// mermaid.js, which loads only on a page with a diagram left to the browser,
+// belongs to the site that installs it; it is counted apart, under a budget of
+// its own that notices a release that grows.
+{
+  const budget = 450;
+  const { loaded } = await weigh('/diagrams/');
+  console.log(`check-browser: diagrams page: scripts ${kB(loaded)} gzip with mermaid.js for a sequence diagram and a pie chart`);
+  if (loaded > budget * 1024) problems.push(`the diagrams page downloads ${kB(loaded)} of compressed scripts, over the ${budget} kB budget`);
 }
 
 // The glossary components' own scripts, apart from the Vue runtime and the
