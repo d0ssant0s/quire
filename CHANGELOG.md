@@ -8,6 +8,15 @@ since the previous release, grouped as Breaking changes, Features, Changed,
 Fixed and Security; `npm run changelog` shows the next one. The release page
 on GitHub carries the same section.
 
+## 0.10.0 (2026-12-17)
+
+### Features
+
+- **mermaid:** draw fenced Mermaid flowcharts and state diagrams at build time
+- **mermaid:** draw the other Mermaid kinds in the browser on request
+
+[All commits](https://github.com/d0ssant0s/quire/compare/v0.9.4...v0.10.0)
+
 ## 0.9.4 (2026-11-05)
 
 ### Fixed
