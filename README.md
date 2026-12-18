@@ -184,18 +184,20 @@ that section, headed by its name, with the sidebar's rows; breadcrumbs and
 top level, such as a changelog, the panel renders nothing and the article takes
 its column. On a desktop the section bar is a column of fixed width
 (`--quire-section-bar-width`, 80px) before the panel; the resize handle sizes
-the panel alone, with the sidebar's stored width and limits, and in a framed
-shell the `brand` slot heads the section bar and the panel together. Keyboard
-focus runs through the section bar, then the panel, then the article. Below
-the desktop width the section bar is hidden for now and the panel is the
-drawer. A page without a `SectionBar` keeps the single sidebar.
+the panel alone, with the sidebar's stored width, and its most width leaves
+the article 640px after the section bar and, while it shows, the contents
+rail. In a framed shell the `brand` slot heads the section bar and the panel
+together. Keyboard focus runs through the section bar, then the panel, then
+the article. Below the desktop width the section bar is hidden for now and
+the panel is the drawer. A page without a `SectionBar` keeps the single sidebar.
 
 On a desktop the menu button shows a panel icon that closes the sidebar, or
 opens it once collapsed; Ctrl+B, or Cmd+B on a Mac, presses it except while
 typing in a field. A handle on the sidebar's edge resizes it: drag it, or focus
 it and use the arrow keys (Shift for bigger steps), Home and End. The width
 stays between 208px and what leaves the article 640px, also as the window
-narrows. A double-click or Enter restores the standard width. The handle is a
+narrows; beside a section bar, 640px after the section bar and the contents
+rail. A double-click or Enter restores the standard width. The handle is a
 focusable separator that reports the width to assistive technology.
 
 `ThemeScript`, `Header`, `ThemeSwitch` and `Sidebar` take a `storage` prefix

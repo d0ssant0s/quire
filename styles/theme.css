@@ -95,6 +95,21 @@
   }
 }
 
+/* Beside a section bar, the sidebar's most width leaves the article 640px
+   after the section bar and, from xl up, the contents rail. Page's handle and
+   ThemeScript subtract this room in the width's clamp; without a section bar
+   it is unset and their clamp is the window less 640px, as before. */
+@media (min-width: 64rem) {
+  :root:has([data-quire-section-bar]) {
+    --_quire-sidebar-reserve: var(--quire-section-bar-width);
+  }
+}
+@media (min-width: 80rem) {
+  :root:has([data-quire-section-bar]):has([data-quire-rail]) {
+    --_quire-sidebar-reserve: calc(var(--quire-section-bar-width) + 248px);
+  }
+}
+
 @layer base {
   html {
     background: var(--quire-bg);

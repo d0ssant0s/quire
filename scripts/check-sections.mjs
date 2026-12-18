@@ -4,9 +4,10 @@
 // and the mark on the current section; the panel holding only that section's
 // tree under its name, in the sidebar's row style, with groups remembered and
 // the current page scrolled into view; a top-level page without a panel; the
-// handle sizing the panel alone; the brand across both columns of a framed
-// header; the two landmarks and the keyboard order. The shell fixture, which
-// does not turn the section bar on, keeps today's shell.
+// handle sizing the panel alone and leaving the article 640px; the brand
+// across both columns of a framed header; the two landmarks and the keyboard
+// order. The shell fixture, which does not turn the section bar on, keeps
+// today's shell.
 //
 // checkSections takes a Playwright browser and the address the built example
 // is served at; it throws listing every failure. check-browser.mjs runs it.
@@ -104,7 +105,11 @@ export async function checkSections(browser, base) {
     await page.done();
   }
 
-  // The handle sizes the panel alone, within the sidebar's stored width and limits.
+  // The handle sizes the panel alone, within the sidebar's stored width and
+  // limits; at its most the article keeps 640px beside the section bar and,
+  // from xl up, the contents rail.
+  // The article's column: the third, after the section bar and the panel.
+  const article = async (page) => (await columns(page))[2];
   {
     const page = await open(`${sections}/install/`);
     const width = async () => ({ bar: (await box(page, '[data-quire-section-bar]')).width, panel: (await box(page, '[data-quire-sidebar]')).width });
@@ -119,11 +124,42 @@ export async function checkSections(browser, base) {
     await page.keyboard.press('Home');
     expect('resize: the least width', (await width()).panel, 208);
     await page.keyboard.press('End');
-    expect('resize: the most width', (await width()).panel, 1440 - 640);
-    expect('resize: the reported limits', await page.$eval('[data-quire-resize]', (handle) => `${handle.getAttribute('aria-valuemin')}-${handle.getAttribute('aria-valuemax')}`), '208-800');
+    expect('resize: the most width leaves room for the section bar and the rail', (await width()).panel, 1440 - 640 - 80 - 248);
+    expect('resize: at its most the article keeps 640px', await article(page), '640px');
+    expect('resize: the reported limits', await page.$eval('[data-quire-resize]', (handle) => `${handle.getAttribute('aria-valuemin')}-${handle.getAttribute('aria-valuemax')}`), '208-472');
+    await page.keyboard.press('ArrowRight');
+    expect('resize: a step past the most width stays there', (await width()).panel, 472);
     await page.keyboard.press('ArrowLeft');
     await page.reload();
-    expect('resize: the stored width returns on the next page', JSON.stringify(await width()), '{"bar":80,"panel":784}');
+    expect('resize: the stored width returns on the next page', JSON.stringify(await width()), '{"bar":80,"panel":456}');
+    await page.evaluate(() => localStorage.setItem('quire-sidebar-width', '2000'));
+    await page.reload();
+    expect('resize: a stored width past the most is restored at the most', (await width()).panel, 472);
+    expect('resize: so the restored article keeps 640px', await article(page), '640px');
+    await page.done();
+  }
+
+  // Below xl the rail is hidden, so the most width leaves room for the
+  // section bar alone, dragged, from the keyboard and restored.
+  {
+    const page = await open(`${sections}/install/`, { width: 1100 });
+    const panel = async () => (await box(page, '[data-quire-sidebar]')).width;
+    const handle = await box(page, '[data-quire-resize]');
+    await page.mouse.move(handle.left + handle.width / 2, 400);
+    await page.mouse.down();
+    await page.mouse.move(1000, 400, { steps: 4 });
+    await page.mouse.up();
+    expect('resize at 1100px: a drag stops at the most width', await panel(), 1100 - 640 - 80);
+    expect('resize at 1100px: the dragged article keeps 640px', await article(page), '640px');
+    expect('resize at 1100px: the reported most width', await page.$eval('[data-quire-resize]', (element) => element.getAttribute('aria-valuemax')), '380');
+    await page.focus('[data-quire-resize]');
+    await page.keyboard.press('Home');
+    await page.keyboard.press('End');
+    expect('resize at 1100px: End reaches the most width', await panel(), 380);
+    await page.evaluate(() => localStorage.setItem('quire-sidebar-width', '2000'));
+    await page.reload();
+    expect('resize at 1100px: a stored width is restored at the most', await panel(), 380);
+    expect('resize at 1100px: the restored article keeps 640px', await article(page), '640px');
     await page.done();
   }
 

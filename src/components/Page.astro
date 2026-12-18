@@ -23,6 +23,9 @@
 //
 // On a desktop a handle on the sidebar's edge resizes it: dragged, or with the
 // arrow keys once focused, between 208px and what leaves the article 640px.
+// Beside a section bar that also leaves room for the section bar and for the
+// contents rail while it shows; theme.css sets that room on the root as
+// --_quire-sidebar-reserve, which the width's clamp subtracts.
 // A double-click or Enter returns it to its standard width. The width is kept
 // under `<storage>-sidebar-width`, which ThemeScript restores before paint.
 //
@@ -183,13 +186,19 @@ const barColumn = [
   // The handle sets --quire-sidebar-width on the root, which the grid, the
   // framed header and ThemeScript all read. The CSS clamp keeps the width in
   // bounds as the window changes; the script clamps only what it reports.
+  // Beside a section bar the most width also leaves room for the section bar
+  // and the contents rail, as theme.css's --_quire-sidebar-reserve does; each
+  // measures nothing while it is hidden.
   const root = document.documentElement;
   const handle = document.querySelector<HTMLElement>('[data-quire-resize]');
   const sidebar = document.getElementById('quire-sidebar');
   if (handle && sidebar) {
     const key = `${handle.dataset.quireStorage}-sidebar-width`;
     const least = 208;
-    const most = () => Math.max(least, innerWidth - 640);
+    const bar = document.querySelector<HTMLElement>('[data-quire-section-bar]');
+    const rail = document.querySelector<HTMLElement>('[data-quire-rail]');
+    const reserve = () => (bar ? bar.offsetWidth + (rail?.offsetWidth ?? 0) : 0);
+    const most = () => Math.max(least, innerWidth - 640 - reserve());
     const clamp = (width: number) => Math.round(Math.min(most(), Math.max(least, width)));
     const width = () => Math.round(sidebar.getBoundingClientRect().width);
     const report = () => {
@@ -197,7 +206,7 @@ const barColumn = [
       handle.setAttribute('aria-valuemax', String(most()));
       handle.setAttribute('aria-valuenow', String(width()));
     };
-    const set = (value: number) => root.style.setProperty('--quire-sidebar-width', `clamp(${least}px, ${value}px, max(${least}px, 100vw - 640px))`);
+    const set = (value: number) => root.style.setProperty('--quire-sidebar-width', `clamp(${least}px, ${value}px, max(${least}px, 100vw - 640px - var(--_quire-sidebar-reserve, 0px)))`);
     const keep = () => {
       try {
         localStorage.setItem(key, String(width()));

@@ -104,7 +104,8 @@ the shell.
 
 A handle on the sidebar's edge resizes it: drag it, or focus it and use the arrow
 keys (Shift for bigger steps), Home and End. The width stays between 208px and
-what leaves the article 640px. A double-click or Enter restores the standard
+what leaves the article 640px; beside a section bar, 640px after the section
+bar and the contents rail. A double-click or Enter restores the standard
 width.
 
 ## Sidebar
@@ -177,9 +178,10 @@ section's first page for a site's own use.
 
 On a desktop the section bar is a column of fixed width,
 `--quire-section-bar-width` (80px), before the panel. The resize handle sizes
-the panel alone, with the sidebar's stored width and limits, and in a framed
-shell the `brand` slot heads the section bar and the panel together. The
-section bar is a navigation landmark of its own, and keyboard focus runs
+the panel alone, with the sidebar's stored width; at its most it leaves the
+article 640px after the section bar and, while it shows, the contents rail. In
+a framed shell the `brand` slot heads the section bar and the panel together.
+The section bar is a navigation landmark of its own, and keyboard focus runs
 through it, then the panel, then the article. Below the desktop width the
 section bar is hidden for now and the panel is the drawer.
 `/fixtures/sections/` in the example shows it.

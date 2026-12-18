@@ -14,9 +14,10 @@ const { storage = 'quire' } = Astro.props;
     if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
     if (localStorage.getItem(`${storage}-sidebar`) === 'collapsed') document.documentElement.setAttribute('data-sidebar-collapsed', '');
     // Page's resize handle writes the width; the clamp keeps it within Page's
-    // bounds however the window has changed since.
+    // bounds however the window has changed since, leaving the room theme.css
+    // reserves beside a section bar.
     const width = Number(localStorage.getItem(`${storage}-sidebar-width`));
-    if (width > 0) document.documentElement.style.setProperty('--quire-sidebar-width', `clamp(208px, ${width}px, max(208px, 100vw - 640px))`);
+    if (width > 0) document.documentElement.style.setProperty('--quire-sidebar-width', `clamp(208px, ${width}px, max(208px, 100vw - 640px - var(--_quire-sidebar-reserve, 0px)))`);
   } catch {
     // Storage can be unavailable, as for a file opened from disk in some browsers.
   }
