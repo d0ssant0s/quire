@@ -19,6 +19,11 @@ if (!existsSync(join(site, 'index.html'))) {
   process.exit(1);
 }
 const names = (process.env.BROWSERS || 'firefox,webkit').split(',').map((name) => name.trim()).filter(Boolean);
+if (names.length === 0) {
+  // A list of nothing would pass without opening a browser.
+  console.error('check-cross-browser: BROWSERS names no browser; use firefox, webkit or both');
+  process.exit(2);
+}
 for (const name of names) {
   if (!['firefox', 'webkit'].includes(name)) {
     console.error(`check-cross-browser: unknown browser ${name}; use firefox or webkit (Chromium has check:browser)`);
@@ -74,7 +79,9 @@ async function journeys(name, browser) {
   await close(themed);
 
   // The desktop shell: three columns, and the menu collapses the sidebar and remembers it.
-  const desktop = await open({ width: 1280 });
+  // 1366 leaves room above the 80rem rail breakpoint for a native scrollbar,
+  // which WebKit takes out of the layout width (1280 lays out at 1274).
+  const desktop = await open({ width: 1366 });
   const columns = () => desktop.$eval('[data-quire-shell]', (shell) => getComputedStyle(shell).gridTemplateColumns.split(' ').length);
   expect('desktop shell has three columns', await columns(), 3);
   expect('desktop sidebar position', await style(desktop, '[data-quire-sidebar]', 'position'), 'sticky');
@@ -92,7 +99,9 @@ async function journeys(name, browser) {
   const phone = await open({ width: 375, motion: 'reduce' });
   const edge = (side) => phone.$eval('[data-quire-sidebar]', (element, key) => Math.round(element.getBoundingClientRect()[key]), side);
   if ((await edge('right')) > 0) problems.push(`${name}: the closed phone sidebar is on the page`);
-  expect('the phone page keeps the screen width', await phone.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+  // Against the layout width, not innerWidth: a native scrollbar narrows the first.
+  const overflow = () => document.documentElement.scrollWidth - document.documentElement.clientWidth;
+  expect('the phone page keeps the screen width', await phone.evaluate(overflow), 0);
   await phone.click('[data-quire-menu]');
   expect('the phone menu opens the sidebar', await has(phone, 'data-sidebar-open'), true);
   expect('the open sidebar starts at the left edge', await edge('left'), 0);
