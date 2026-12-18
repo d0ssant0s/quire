@@ -67,9 +67,10 @@
    header, sidebar, rail, skip link, contents disclosure, search and copy
    controls are left out, and so are previous and next. Code wraps rather
    than running off the paper, a table is a table again rather than a
-   scrolling frame, and a link to another site shows its address. These rules
-   sit outside every layer, so they win over the utilities that lay out the
-   shell. */
+   scrolling frame, a diagram shrinks to the paper's width rather than
+   stopping at three quarters of its size, and a link to another site shows
+   its address. These rules sit outside every layer, so they win over the
+   utilities that lay out the shell. */
 @media print {
   @page { margin: 16mm 14mm; }
   :root,
@@ -96,6 +97,8 @@
   .quire-prose pre { white-space: pre-wrap; overflow: visible; overflow-wrap: anywhere; }
   .quire-prose table { display: table; width: 100%; max-width: 100%; overflow: visible; }
   .quire-prose thead { display: table-header-group; }
+  .quire-prose .quire-diagram { overflow: visible; }
+  .quire-prose .quire-diagram > svg { min-width: 0; }
   .quire-prose :where(td, th) { overflow-wrap: anywhere; }
   .quire-prose a[href^='http']::after { content: ' (' attr(href) ')'; color: var(--quire-muted); font-size: 0.85em; overflow-wrap: anywhere; }
 }

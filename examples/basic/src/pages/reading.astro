@@ -50,9 +50,9 @@ const headings: MarkdownHeading[] = [
 ];
 
 const install = [
-  { label: 'npm', lang: 'sh', code: 'npm install @d0ssant0s/quire' },
-  { label: 'pnpm', lang: 'sh', code: 'pnpm add @d0ssant0s/quire' },
-  { label: 'Yarn', lang: 'sh', code: 'yarn add @d0ssant0s/quire' },
+  { label: 'npm', lang: 'sh', code: 'npm install astro tailwindcss' },
+  { label: 'pnpm', lang: 'sh', code: 'pnpm add astro tailwindcss' },
+  { label: 'Yarn', lang: 'sh', code: 'yarn add astro tailwindcss' },
 ];
 const run = [
   { label: 'npm', lang: 'sh', code: 'npm run dev' },
@@ -116,6 +116,7 @@ const response = `{
 
         <h3 id="code-examples">Code examples</h3>
         <p>Both groups share the key <code>package-manager</code>: choose one, and the other follows and is remembered.</p>
+        <p>Add Astro and Tailwind to the site:</p>
         <CodeTabs examples={install} syncKey="package-manager" label="Package manager" />
         <p>Then start the site:</p>
         <CodeTabs examples={run} syncKey="package-manager" label="Package manager" />

@@ -4,16 +4,17 @@
 // selected. A nested set has already replaced its own markers by the time
 // its parent renders, so a set only ever sees its own.
 
+// TabItem writes the marker and Tabs reads it, both here, so the two always
+// agree: the label is escaped by `escape` and read back by `unescape` alone.
 const marker = /<div class="quire-tab-panel" data-quire-tab-pending="([^"]*)">/g;
 
-const unescape = (text: string) =>
-  text
-    .replace(/&(?:quot|#34|#x22);/g, '"')
-    .replace(/&(?:#39|#x27|apos);/g, "'")
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&amp;/g, '&');
 const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const unescape = (text: string) => text.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+
+/** A TabItem's panel, marked with its label for the Tabs set around it. */
+export function tabMarker(label: string, html: string): string {
+  return `<div class="quire-tab-panel" data-quire-tab-pending="${escape(label)}">${html}</div>`;
+}
 
 // Ids need only be unique within a page; a count across every render is.
 let sets = 0;
