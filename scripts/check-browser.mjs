@@ -1788,4 +1788,4 @@ if (problems.length) {
   for (const problem of problems) console.error(`check-browser: ${problem}`);
   process.exit(1);
 }
-console.log(`check-browser: themes, code, shell, menu, theme switch, sidebar, contents tree, navigation style, narrow screens and focus, section bar and section panel, collapsing beside the section bar, search (endpoint, source, site-driven, and Pagefind built and under astro dev), glossary filter and definition, copy controls, tables, source lines, diagrams, localized labels, reading components (built and under astro dev), and ${docs.size} documentation pages with their links ok`);
+console.log(`check-browser: themes, code, shell, menu, theme switch, sidebar, contents tree, navigation style, narrow screens and focus, section bar and section panel, collapsing beside the section bar, the phone drawer with the section bar, search (endpoint, source, site-driven, and Pagefind built and under astro dev), glossary filter and definition, copy controls, tables, source lines, diagrams, localized labels, reading components (built and under astro dev), and ${docs.size} documentation pages with their links ok`);
