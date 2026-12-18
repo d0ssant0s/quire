@@ -60,7 +60,7 @@ therefore keep one object per language and pass it everywhere:
 The reading components, `Callout`, `Breadcrumbs`, `PageNav`, `Tabs`,
 `TabItem` and `CodeTabs`, take no `labels` object. Their text comes from props
 of their own, which the site translates: `Callout`'s `title`, `PageNav`'s
-`labels` (`{ previous, next }`) and the `label` that names `Breadcrumbs`,
+`previousText` and `nextText`, and the `label` that names `Breadcrumbs`,
 `PageNav` and `Tabs` for screen readers. See [reading.md](reading.md).
 
 A text prop a component already had still wins over the labels object:

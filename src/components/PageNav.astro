@@ -13,15 +13,16 @@ interface Props {
   next?: PageLink;
   /** The navigation's name for screen readers. */
   label?: string;
-  /** The words above each link's title. */
-  labels?: { previous?: string; next?: string };
+  /** The word above the previous page's title. */
+  previousText?: string;
+  /** The word above the next page's title. */
+  nextText?: string;
   class?: string;
 }
-const { previous, next, label = 'Pages', labels = {}, class: className } = Astro.props;
-const words = { previous: 'Previous', next: 'Next', ...labels };
+const { previous, next, label = 'Pages', previousText = 'Previous', nextText = 'Next', class: className } = Astro.props;
 const links = [
-  previous && { ...previous, rel: 'prev', kind: words.previous, arrow: 'M10 3.5 5.5 8l4.5 4.5' },
-  next && { ...next, rel: 'next', kind: words.next, arrow: 'M6 3.5 10.5 8 6 12.5' },
+  previous && { ...previous, rel: 'prev', kind: previousText, arrow: 'M10 3.5 5.5 8l4.5 4.5' },
+  next && { ...next, rel: 'next', kind: nextText, arrow: 'M6 3.5 10.5 8 6 12.5' },
 ].filter((link) => !!link);
 ---
 

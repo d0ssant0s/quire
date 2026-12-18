@@ -64,7 +64,7 @@ malformed object never leaves a control without a name.
 ```astro
 <Callout type="warning" title="Vor dem Update">Sichern Sie die Datenbank.</Callout>
 <Breadcrumbs items={trail} label="Brotkrumen" />
-<PageNav {...neighbours} label="Seiten" labels={{ previous: 'Zurück', next: 'Weiter' }} />
+<PageNav {...neighbours} label="Seiten" previousText="Zurück" nextText="Weiter" />
 <Tabs label="Paketmanager">…</Tabs>
 ```
 

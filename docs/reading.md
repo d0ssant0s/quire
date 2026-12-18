@@ -15,10 +15,10 @@ their code, on one page, `examples/basic/src/pages/reading.astro` (served at
 `/reading/`). Its layout uses `Breadcrumbs` and `PageNav` on every page.
 
 Their text is English by default and comes from their own props, such as
-`Callout`'s `title`, `PageNav`'s `labels` and each component's `label`. They do
-not read the `QuireLabels` object the shell components take
-([localization.md](localization.md)); a site translates them by passing its
-own text.
+`Callout`'s `title`, `PageNav`'s `previousText` and `nextText`, and each
+component's `label`. They do not read the `QuireLabels` object the shell
+components take ([localization.md](localization.md)); a site translates them by
+passing its own text.
 
 | Component | What it does |
 | --- | --- |
@@ -99,7 +99,8 @@ import { navNeighbours } from '@d0ssant0s/quire/components/reading.ts';
 <PageNav
   previous={{ label: 'Install', href: '/install/' }}
   next={{ label: 'Configure', href: '/configure/', description: 'Options and defaults' }}
-  labels={{ previous: 'Précédent', next: 'Suivant' }}
+  previousText="Précédent"
+  nextText="Suivant"
 />
 ```
 
@@ -107,7 +108,7 @@ import { navNeighbours } from '@d0ssant0s/quire/components/reading.ts';
 | --- | --- | --- |
 | `previous`, `next` | | `PageLink`: `{ label, href, description? }`. Either can be left out |
 | `label` | `'Pages'` | The name screen readers give the navigation |
-| `labels` | `{ previous: 'Previous', next: 'Next' }` | The words shown above each title |
+| `previousText`, `nextText` | `'Previous'`, `'Next'` | The words shown above each title |
 | `class` | | More classes for the `<nav>` |
 
 `navNeighbours(items, current)` takes all the tree's links in order, across

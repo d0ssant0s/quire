@@ -127,12 +127,13 @@ import { navNeighbours } from '@d0ssant0s/quire/components/reading.ts';
 <PageNav
   previous={{ label: 'Install', href: '/install/' }}
   next={{ label: 'Theming', href: '/theming/', description: 'Tokens and utilities' }}
-  labels={{ previous: 'Précédent', next: 'Suivant' }}
+  previousText="Précédent"
+  nextText="Suivant"
 />
 `} />
   <p>
     <code>navNeighbours(items, current)</code> takes the tree's links in order, across groups, and returns the ones
-    either side of the current page. <code>label</code> names the navigation, <code>'Pages'</code> by default, and <code>labels</code> sets the words above each title.
+    either side of the current page. <code>label</code> names the navigation, <code>'Pages'</code> by default, and <code>previousText</code> and <code>nextText</code> set the words above each title.
   </p>
 
   <h2 id="tabs">Tabs</h2>
