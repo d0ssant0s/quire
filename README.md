@@ -554,7 +554,9 @@ and `THIRD-PARTY-NOTICES.md` and none of the repository's tooling.
 It checks public files for private tracker references, tests what the Mermaid
 integration draws, leaves as code and lets through, and builds sites that
 install the packed package, with `mermaid()` and with `mermaid({ browser: true })`,
-which must stop when the site lacks mermaid. See
+which must stop when the site lacks mermaid, and a documentation site with the
+whole page shell and an MDX page, whose diagram Sätteri draws and the unified
+processor leaves as code. See
 [CONTRIBUTING.md](CONTRIBUTING.md) for the commit hook and optional external
 deny-list.
 
@@ -571,7 +573,18 @@ mise exec -- npx playwright install chromium   # once; or set CHROMIUM=/path/to/
 mise exec -- npm run check:browser
 ```
 
-CI runs both checks on every push to `main`, every pull request and every
+`check:cross-browser` walks the same example through Firefox and WebKit: the
+system scheme and the theme switch, the desktop shell and its menu, the phone
+drawer, and the diagrams drawn at build time and by mermaid.js. `BROWSERS`
+picks the engines, comma-separated:
+
+```sh
+mise exec -- npx playwright install --with-deps firefox webkit   # once
+mise exec -- npm run check:cross-browser
+BROWSERS=firefox mise exec -- npm run check:cross-browser
+```
+
+CI runs all three checks on every push to `main`, every pull request and every
 release tag, and refuses a tag that does not match the package version.
 
 ## Release

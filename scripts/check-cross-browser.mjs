@@ -1,0 +1,143 @@
+// Smoke journeys through the built example in Firefox and WebKit: the paths
+// a reader takes on every page, where an engine difference would break the
+// site. check-browser.mjs covers the details in Chromium; this covers only
+// the system scheme and the theme switch, the desktop shell and its menu,
+// the phone drawer, and the Mermaid diagrams drawn at build time and by
+// mermaid.js in the browser.
+//
+// BROWSERS lists the engines to run, comma-separated (default firefox,webkit);
+// `npx playwright install --with-deps firefox webkit` downloads them and the
+// system libraries they need.
+import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { extname, join } from 'node:path';
+import * as playwright from 'playwright';
+
+const site = new URL('../examples/basic/dist/', import.meta.url).pathname;
+if (!existsSync(join(site, 'index.html'))) {
+  console.error('check-cross-browser: build the example first: npm run build');
+  process.exit(1);
+}
+const names = (process.env.BROWSERS || 'firefox,webkit').split(',').map((name) => name.trim()).filter(Boolean);
+for (const name of names) {
+  if (!['firefox', 'webkit'].includes(name)) {
+    console.error(`check-cross-browser: unknown browser ${name}; use firefox or webkit (Chromium has check:browser)`);
+    process.exit(2);
+  }
+}
+
+const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml' };
+const server = createServer((request, response) => {
+  let path = join(site, decodeURIComponent(new URL(request.url, 'http://x').pathname));
+  if (existsSync(path) && statSync(path).isDirectory()) path = join(path, 'index.html');
+  if (!path.startsWith(site) || !existsSync(path)) return response.writeHead(404).end();
+  response.writeHead(200, { 'content-type': types[extname(path)] ?? 'application/octet-stream' });
+  createReadStream(path).pipe(response);
+});
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const base = `http://127.0.0.1:${server.address().port}`;
+
+const problems = [];
+const light = 'rgb(252, 252, 252)';
+const dark = 'rgb(0, 0, 0)';
+
+async function journeys(name, browser) {
+  const expect = (what, actual, wanted) => {
+    if (actual !== wanted) problems.push(`${name}: ${what}: got ${JSON.stringify(actual)}, want ${JSON.stringify(wanted)}`);
+  };
+  // Each page in a context of its own, so what one remembers stays out of the next.
+  const open = async ({ width = 1280, height = 900, scheme = 'light', motion = 'no-preference', path = '/guide/' } = {}) => {
+    const context = await browser.newContext({ viewport: { width, height }, colorScheme: scheme, reducedMotion: motion });
+    const page = await context.newPage();
+    page.on('pageerror', (error) => problems.push(`${name}: ${path}: ${error.message}`));
+    await page.goto(`${base}${path}`);
+    return page;
+  };
+  const close = (page) => page.context().close();
+  const style = (page, selector, property) => page.$eval(selector, (element, key) => getComputedStyle(element).getPropertyValue(key), property);
+  const has = (page, attribute) => page.evaluate((value) => document.documentElement.hasAttribute(value), attribute);
+  const theme = (page) => page.evaluate(() => document.documentElement.dataset.theme ?? null);
+
+  // The system scheme decides until the reader pins one, which survives a reload.
+  for (const [scheme, background] of [['light', light], ['dark', dark]]) {
+    const page = await open({ scheme });
+    expect(`${scheme} system: page background`, await style(page, 'html', 'background-color'), background);
+    await close(page);
+  }
+  const themed = await open({ scheme: 'dark' });
+  await themed.click('[data-quire-theme]');
+  expect('the theme switch pins light', await theme(themed), 'light');
+  expect('pinned light on a dark system', await style(themed, 'html', 'background-color'), light);
+  await themed.reload();
+  expect('pinned light is remembered', await theme(themed), 'light');
+  expect('remembered light paints before the reader sees it', await style(themed, 'html', 'background-color'), light);
+  await close(themed);
+
+  // The desktop shell: three columns, and the menu collapses the sidebar and remembers it.
+  const desktop = await open({ width: 1280 });
+  const columns = () => desktop.$eval('[data-quire-shell]', (shell) => getComputedStyle(shell).gridTemplateColumns.split(' ').length);
+  expect('desktop shell has three columns', await columns(), 3);
+  expect('desktop sidebar position', await style(desktop, '[data-quire-sidebar]', 'position'), 'sticky');
+  expect('desktop rail display', await style(desktop, '[data-quire-rail]', 'display'), 'block');
+  await desktop.click('[data-quire-menu]');
+  expect('the menu collapses the sidebar', await style(desktop, '[data-quire-sidebar]', 'display'), 'none');
+  expect('the collapsed shell keeps the article and the rail', await columns(), 2);
+  await desktop.reload();
+  expect('the collapsed sidebar is remembered', await has(desktop, 'data-sidebar-collapsed'), true);
+  await desktop.click('[data-quire-menu]');
+  expect('the menu restores the sidebar', await style(desktop, '[data-quire-sidebar]', 'display'), 'block');
+  await close(desktop);
+
+  // The phone drawer: off the page, opened by the menu, closed by Escape.
+  const phone = await open({ width: 375, motion: 'reduce' });
+  const edge = (side) => phone.$eval('[data-quire-sidebar]', (element, key) => Math.round(element.getBoundingClientRect()[key]), side);
+  if ((await edge('right')) > 0) problems.push(`${name}: the closed phone sidebar is on the page`);
+  expect('the phone page keeps the screen width', await phone.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+  await phone.click('[data-quire-menu]');
+  expect('the phone menu opens the sidebar', await has(phone, 'data-sidebar-open'), true);
+  expect('the open sidebar starts at the left edge', await edge('left'), 0);
+  await phone.keyboard.press('Escape');
+  expect('Escape closes the sidebar', await has(phone, 'data-sidebar-open'), false);
+  expect('Escape returns focus to the menu', await phone.evaluate(() => document.activeElement?.hasAttribute('data-quire-menu')), true);
+  await close(phone);
+
+  // Diagrams: static SVG from the build, and mermaid.js drawing the rest in this engine.
+  const diagrams = await open({ path: '/diagrams/' });
+  const inBrowser = '[data-quire-mermaid] > figure[data-quire-drawn="browser"]';
+  expect('diagrams drawn at build time', await diagrams.locator('.quire-prose figure.quire-diagram:not([data-quire-drawn]) > svg').count(), 3);
+  try {
+    await diagrams.waitForFunction((selector) => document.querySelectorAll(`${selector} > svg`).length === 2, inBrowser, { timeout: 15000 });
+  } catch {
+    problems.push(`${name}: mermaid.js drew ${await diagrams.locator(`${inBrowser} > svg`).count()} of the 2 diagrams left to the browser`);
+  }
+  await close(diagrams);
+}
+
+const ran = [];
+try {
+  for (const name of names) {
+    let browser;
+    try {
+      browser = await playwright[name].launch();
+    } catch (error) {
+      // Playwright frames its reason in a box; keep the words.
+      const reason = error.message.replace(/[╔╗╚╝║═]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
+      problems.push(`${name}: the browser does not start (${reason}); run npx playwright install --with-deps ${name}, or leave it out of BROWSERS`);
+      continue;
+    }
+    try {
+      await journeys(name, browser);
+      ran.push(name);
+    } finally {
+      await browser.close();
+    }
+  }
+} finally {
+  server.close();
+}
+
+if (problems.length > 0) {
+  console.error(`check-cross-browser: ${problems.length} problem(s)\n${problems.map((problem) => `- ${problem}`).join('\n')}`);
+  process.exit(1);
+}
+console.log(`check-cross-browser: themes, theme switch, desktop shell and menu, phone drawer and diagrams ok in ${ran.join(' and ')}`);

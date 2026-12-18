@@ -45,6 +45,7 @@
     "changelog": "node scripts/changelog.mjs",
     "setup:hooks": "node scripts/setup-hooks.mjs",
     "check:browser": "npm run build && node scripts/check-browser.mjs",
+    "check:cross-browser": "npm run build && node scripts/check-cross-browser.mjs",
     "release": "node scripts/release.mjs"
   },
   "peerDependencies": {
