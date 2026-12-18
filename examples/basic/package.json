@@ -8,7 +8,7 @@
   },
   "dependencies": {
     "@d0ssant0s/quire": "file:../..",
-    "astro": "7.4.0",
+    "astro": "7.5.2",
     "tailwindcss": "4.3.3"
   },
   "devDependencies": {
