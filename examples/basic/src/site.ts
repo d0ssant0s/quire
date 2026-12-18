@@ -3,10 +3,20 @@
 // from it, so they never disagree about where a page sits.
 import type { NavItem } from '@d0ssant0s/quire';
 import { navTrail } from '@d0ssant0s/quire/components/reading.ts';
+import { version } from '../../../package.json';
 
 export const repository = 'https://github.com/d0ssant0s/quire';
-/** The newest release tag. Pages mark what is on `main` but not yet in it. */
-export const release = '0.10.1';
+/**
+ * The newest release: the package's version, which only `npm run release`
+ * sets. On `main` it names the previous tag; in a tagged release, that tag.
+ */
+export const release = version;
+
+/** Whether the release that adds a feature, such as `0.10.2`, is out yet. */
+export function released(since: string): boolean {
+  const [a, b] = [since, release].map((value) => value.split('.').map(Number));
+  return (a[0] - b[0] || a[1] - b[1] || a[2] - b[2]) <= 0;
+}
 
 // The site's own icons: quire ships none, and draws a group's before its label.
 const icon = (path: string) =>

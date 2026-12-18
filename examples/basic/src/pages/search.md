@@ -108,7 +108,7 @@ A site that ranks results its own way writes its own source and can call
 | `shortcuts` | Keys that open the dialog: `'mod+k'` (Ctrl or ⌘ with K) and `'/'`. Default `['mod+k']` |
 | `trigger` | Whether to show the built-in button. Default `true` |
 | `v-model:open`, `v-model:query` | Whether the dialog is open, and the text in its field |
-| `labels` | The dialog's text in the site's language; see [Labels](/localization/). Unreleased |
+| `labels` | The dialog's text in the site's language; see [Labels](/localization/). Since 0.10.2 |
 
 A result has a `title` and `url`, an optional `section`, a plain-text `excerpt`
 and an optional `category`. quire leaves out results without a title or an

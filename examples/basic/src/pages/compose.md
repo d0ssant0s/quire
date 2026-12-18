@@ -152,7 +152,8 @@ const trail = [{ label: 'Home', href: '/' }, ...navTrail(sections, Astro.url.pat
 <PageNav {...navNeighbours(sections, Astro.url.pathname)} />
 ```
 
-These are unreleased: they are on `main`, in the next release after 0.10.1.
+`Breadcrumbs` and `PageNav` are available since 0.10.2; see
+[Install](/install/#availability).
 
 ## Search in the header
 

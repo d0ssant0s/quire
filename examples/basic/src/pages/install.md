@@ -89,10 +89,13 @@ import mermaid from '@d0ssant0s/quire/mermaid';
 export default defineConfig({ integrations: [quire(), mermaid()] });
 ```
 
-## Released and unreleased
+## Availability
 
-The newest release is 0.10.1. What this site documents is the code on `main`,
-and pages about features that no release includes yet say so under their title.
+This site documents the code on `main`. Each feature below names the release
+that adds it, and a page about a feature newer than the newest release says
+so under its title. The
+[changelog](https://github.com/d0ssant0s/quire/blob/main/CHANGELOG.md) lists
+every release that exists.
 
 | Feature | Since |
 | --- | --- |
@@ -103,9 +106,9 @@ and pages about features that no release includes yet say so under their title.
 | The framed header, the resizable sidebar and Ctrl+B | 0.7.0, 0.8.0 |
 | Mermaid diagrams at build time and in the browser | 0.10.0 |
 | Mermaid diagrams under the unified Markdown processor | 0.10.1 |
-| `Callout`, `Breadcrumbs`, `PageNav`, `Tabs`, `TabItem`, `CodeTabs` and print styles | unreleased |
-| Translated built-in text with `labels` | unreleased |
+| `Callout`, `Breadcrumbs`, `PageNav`, `Tabs`, `TabItem`, `CodeTabs` and print styles | 0.10.2 |
+| Translated built-in text with `labels` | 0.10.2 |
 
-A site on `^0.10.1` gets the unreleased features with the next release, through
-`npm update`. Until then they exist only on `main`; try them in a site linked to
-a local clone.
+A site on `^0.10.1` gets the 0.10.2 features through `npm update` once that
+release is tagged. Until then they exist only on `main`; try them in a site
+linked to a local clone.

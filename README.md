@@ -10,15 +10,16 @@ quire is an independent project, not affiliated with or endorsed by Astro.
 
 ## Status
 
-Early, before 1.0. The newest release, 0.10.1, holds the design tokens, the
-reading styles for rendered Markdown, the Tailwind theme over them, the page
-shell as Astro components, the copy controls, an integration that wires
+Early, before 1.0. Each release is a tag, and [CHANGELOG.md](CHANGELOG.md)
+lists every release that exists. Releases up to 0.10.1 hold the design tokens,
+the reading styles for rendered Markdown, the Tailwind theme over them, the
+page shell as Astro components, the copy controls, an integration that wires
 Tailwind and dual-theme code highlighting into the build, an opt-in
 integration that draws Mermaid diagrams, and three Vue components: search, a
 glossary filter and a glossary definition dialog.
 
-`main` also holds two features no release includes yet; they arrive with the
-next release:
+Two features are available since 0.10.2. Until that release is tagged, they
+are only on `main`:
 
 - the reading components, `Callout`, `Breadcrumbs`, `PageNav`, `Tabs`,
   `TabItem` and `CodeTabs`, and print styles, described in
@@ -124,16 +125,16 @@ import ThemeScript from '@d0ssant0s/quire/components/ThemeScript.astro';
 | `Contents` | The page's headings, from Astro's Markdown headings, marking the one being read; `tree` nests them in branches that open as the reader reaches them, for long pages |
 | `NarrowContents` | The same headings in a compact disclosure for the top of the article, shown only below the width where the rail appears; a choice or Escape closes it. Give it the rail's `minDepth` and `maxDepth` |
 | `ArticleControls` | Copy buttons on the articles a site selects: a heading's address and a code block's exact text, announced through a polite status region |
-| `Callout` | A passage set apart by its kind: note, tip, important, warning or caution. Unreleased; see [docs/reading.md](docs/reading.md) |
-| `Breadcrumbs` | A trail of links to the current page, built from the sidebar's tree with `navTrail`. Unreleased |
-| `PageNav` | Links to the previous and next pages, from the same tree with `navNeighbours`. Unreleased |
-| `Tabs`, `TabItem` | Tabs over any content, with full keyboard support; sets with one `syncKey` switch together. Unreleased |
-| `CodeTabs` | Grouped code examples from data, highlighted in both themes. Unreleased |
+| `Callout` | A passage set apart by its kind: note, tip, important, warning or caution. Since 0.10.2; see [docs/reading.md](docs/reading.md) |
+| `Breadcrumbs` | A trail of links to the current page, built from the sidebar's tree with `navTrail`. Since 0.10.2 |
+| `PageNav` | Links to the previous and next pages, from the same tree with `navNeighbours`. Since 0.10.2 |
+| `Tabs`, `TabItem` | Tabs over any content, with full keyboard support; sets with one `syncKey` switch together. Since 0.10.2 |
+| `CodeTabs` | Grouped code examples from data, highlighted in both themes. Since 0.10.2 |
 
 The shell components, `ArticleControls` and the Vue components take a `labels`
 object that puts their built-in text into the site's language; see
 [docs/localization.md](docs/localization.md). The reading components take
-their text as props of their own instead. Both are unreleased.
+their text as props of their own instead. Both are available since 0.10.2.
 
 A group `NavItem`, and the `Sidebar` label through its `icon` prop, can carry
 an icon: the markup of one `<svg>` element, drawn before the label in the
@@ -235,7 +236,7 @@ site's, which passes the function to quire's.
 | `trigger` | Whether to show the built-in button. Default `true` |
 | `v-model:open` | Whether the dialog is open. Default `false` |
 | `v-model:query` | The text in the field. Default `''` |
-| `labels` | The dialog's text in the site's language; see [docs/localization.md](docs/localization.md). Unreleased |
+| `labels` | The dialog's text in the site's language; see [docs/localization.md](docs/localization.md). Since 0.10.2 |
 
 A newer query, a cleared one or a closed dialog cancels the request in flight:
 the `signal` is aborted, and quire drops the answer itself if it arrives
@@ -650,7 +651,8 @@ The changelog is written from commit subjects, which follow
 `type(scope)!: summary`. CONTRIBUTING.md lists the types and the group each
 lands in. `mise exec -- npm run changelog` shows the section the next release
 would get. To cut a release from a clean, current `main`, name the next
-version: here a patch release after 0.10.1, for features and fixes.
+version; for example 0.10.2, a patch release after 0.10.1 for features and
+fixes:
 
 ```sh
 mise exec -- npm run release -- 0.10.2

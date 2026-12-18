@@ -2,7 +2,7 @@
 layout: ../layouts/Docs.astro
 title: Labels
 description: quire's components show English text and give English names to assistive technology. One plain object of labels puts them into the site's language.
-status: unreleased
+since: 0.10.2
 ---
 
 The [German example](/localized/) puts the shell, the copy controls, search, the
