@@ -168,9 +168,9 @@ import CodeTabs from '@d0ssant0s/quire/components/CodeTabs.astro';
 import type { CodeExample } from '@d0ssant0s/quire/components/reading.ts';
 
 const install: CodeExample[] = [
-  { label: 'npm', lang: 'sh', code: 'npm install my-package' },
-  { label: 'pnpm', lang: 'sh', code: 'pnpm add my-package' },
-  { label: 'Yarn', lang: 'sh', code: 'yarn add my-package' },
+  { label: 'npm', lang: 'sh', code: 'npm install astro tailwindcss' },
+  { label: 'pnpm', lang: 'sh', code: 'pnpm add astro tailwindcss' },
+  { label: 'Yarn', lang: 'sh', code: 'yarn add astro tailwindcss' },
 ];
 ---
 <CodeTabs examples={install} syncKey="package-manager" label="Package manager" />
