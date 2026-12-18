@@ -11,8 +11,8 @@
 // pages must ship no script at all; with `quire()` and `mermaid()`, whose
 // Markdown page must have its diagram drawn as SVG and ship no script; with
 // `mermaid({ browser: true })`; and a documentation site with the whole page
-// shell and an MDX page, whose diagram Sätteri draws and the unified processor
-// leaves as code with a warning. The mermaid sites also build on unified.
+// shell, the reading components and translated labels, and an MDX page, whose
+// diagram Sätteri draws and the unified processor leaves as code with a warning. The mermaid sites also build on unified.
 //
 // The install takes packages from the local npm cache and reaches the registry
 // only for those the cache lacks.
@@ -166,8 +166,10 @@ import '../styles/site.css';
   );
 
   // A documentation site as the README sets one up: the whole page shell in a
-  // layout, navigation and contents from the page's headings, copy controls,
-  // and an MDX page with a diagram, which Sätteri draws and unified leaves as code.
+  // layout, with a labels object, navigation and contents from the page's
+  // headings, copy controls, the reading components with navTrail and
+  // navNeighbours imported by their .ts path, and an MDX page with a diagram,
+  // which Sätteri draws and unified leaves as code.
   const docsShell = site('docs-shell', {
     config: 'quire(), mermaid(), mdx()',
     imports: "import mdx from '@astrojs/mdx';\nimport mermaid from '@d0ssant0s/quire/mermaid';\n",
@@ -180,14 +182,20 @@ import Docs from '../layouts/Docs.astro';
     files: {
       'src/layouts/Docs.astro': `---
 import type { MarkdownHeading } from 'astro';
-import type { NavItem } from '@d0ssant0s/quire';
+import type { NavItem, QuireLabels } from '@d0ssant0s/quire';
 import ArticleControls from '@d0ssant0s/quire/components/ArticleControls.astro';
 import Contents from '@d0ssant0s/quire/components/Contents.astro';
 import Header from '@d0ssant0s/quire/components/Header.astro';
 import NarrowContents from '@d0ssant0s/quire/components/NarrowContents.astro';
 import Page from '@d0ssant0s/quire/components/Page.astro';
+import Breadcrumbs from '@d0ssant0s/quire/components/Breadcrumbs.astro';
+import Callout from '@d0ssant0s/quire/components/Callout.astro';
+import PageNav from '@d0ssant0s/quire/components/PageNav.astro';
 import Sidebar from '@d0ssant0s/quire/components/Sidebar.astro';
+import TabItem from '@d0ssant0s/quire/components/TabItem.astro';
+import Tabs from '@d0ssant0s/quire/components/Tabs.astro';
 import ThemeScript from '@d0ssant0s/quire/components/ThemeScript.astro';
+import { navNeighbours, navTrail } from '@d0ssant0s/quire/components/reading.ts';
 import '../styles/site.css';
 
 interface Props { frontmatter: { title: string }; headings: MarkdownHeading[] }
@@ -196,6 +204,7 @@ const sections: NavItem[] = [
   { label: 'Home', href: '/' },
   { label: 'Guide', items: [{ label: 'Start', href: '/guide/start/' }] },
 ];
+const de: QuireLabels = { locale: 'de', shell: { skip: 'Zum Inhalt springen' } };
 ---
 <html lang="en">
   <head>
@@ -205,12 +214,21 @@ const sections: NavItem[] = [
   </head>
   <body class="bg-bg text-fg">
     <Page>
-      <Header slot="header" menu><a href="/" data-quire-brand>Shell docs</a></Header>
+      <Header slot="header" menu labels={de}><a href="/" data-quire-brand>Shell docs</a></Header>
       <a slot="brand" href="/">Shell docs</a>
       <Sidebar slot="sidebar" items={sections} current={Astro.url.pathname} />
+      <Breadcrumbs items={navTrail(sections, Astro.url.pathname)} />
       <h1>{frontmatter.title}</h1>
       <NarrowContents headings={headings} />
-      <article class="quire-prose"><slot /></article>
+      <article class="quire-prose">
+        <slot />
+        <Callout type="tip" title="Kept">A callout from node_modules.</Callout>
+        <Tabs label="Package manager">
+          <TabItem label="npm">npm install</TabItem>
+          <TabItem label="pnpm">pnpm add</TabItem>
+        </Tabs>
+      </article>
+      <PageNav {...navNeighbours(sections, Astro.url.pathname)} previousText="Zurück" />
       {headings.length > 0 && <Contents slot="rail" headings={headings} tree />}
     </Page>
     <ArticleControls />
@@ -338,6 +356,11 @@ const kept = true;
       ['the narrow contents are present', html.includes('data-quire-narrow-contents')],
       ['ArticleControls adds its status region', html.includes('data-quire-copy-status')],
       ['the MDX expression renders', html.includes('Install it in 2 steps.')],
+      ['the labels object translates the skip link', html.includes('Zum Inhalt springen')],
+      ['Breadcrumbs follows navTrail to the current page', html.includes('quire-breadcrumbs') && /<span aria-current="page">Start<\/span>/.test(html)],
+      ['Callout renders its kind and title', html.includes('data-type="tip"') && html.includes('quire-callout-title') && html.includes('Kept')],
+      ['Tabs builds a named tab row with both tabs', html.includes('role="tablist" aria-label="Package manager"') && (html.match(/role="tab"/g) ?? []).length === 2],
+      ['PageNav links to the previous page with its own text', /<a href="\/"[^>]*rel="prev"/.test(html) && html.includes('Zurück')],
     ];
     for (const [what, ok] of shell) if (!ok) fail(`the page shell installed from node_modules: ${what} is missing`);
     if (!/<figure class="quire-diagram" data-quire-diagram="flowchart"><svg /.test(html)) fail('mermaid() under Sätteri: the MDX mermaid block was not drawn as SVG', article(html));
