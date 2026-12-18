@@ -7,8 +7,10 @@
 // handle sizing the panel alone and leaving the article 640px; the brand
 // across both columns of a framed header; the two landmarks and the keyboard
 // order. The crowded fixture, /fixtures/sections-crowded/, has a section bar
-// taller than the window: focus never hides an entry under the brand. The
-// shell fixture, which does not turn the section bar on, keeps today's shell.
+// taller than the window and a section name too long for two lines: focus
+// never hides an entry under the brand, and the panel's heading wraps rather
+// than running into its first row. The shell fixture,
+// which does not turn the section bar on, keeps today's shell.
 //
 // checkSections takes a Playwright browser and the address the built example
 // is served at; it throws listing every failure. check-browser.mjs runs it.
@@ -231,6 +233,21 @@ export async function checkSections(browser, base) {
       if (focused.top < brand.bottom || focused.bottom > 768) hidden.push(`${focused.title} at ${Math.round(focused.top)}-${Math.round(focused.bottom)}`);
     }
     expect('crowded: reverse-tabbing shows each entry below the brand', hidden.join(', '), '');
+    await page.done();
+  }
+
+  // At the panel's least width the long name wraps in the panel's heading,
+  // which grows and keeps clear of the first row; the landmark keeps the name.
+  {
+    const page = await open(`${crowded}/handbook/`);
+    await page.focus('[data-quire-resize]');
+    await page.keyboard.press('Home');
+    expect('crowded: the panel at its least width', (await box(page, '[data-quire-sidebar]')).width, 208);
+    const heading = await box(page, '[data-quire-sidebar] nav > p');
+    const row = await box(page, '[data-quire-sidebar] nav li');
+    expect('crowded: the long heading wraps onto more lines', heading.height > 32, true);
+    expect('crowded: the long heading keeps clear of the first row', heading.bottom <= row.top, true);
+    expect('crowded: the panel keeps the full name', await page.$eval('[data-quire-sidebar] nav', (nav) => nav.getAttribute('aria-label')), 'Deployment and operations handbook for platform teams');
     await page.done();
   }
 

@@ -169,7 +169,8 @@ Each entry shows its item's icon above a label of up to two lines, or the
 label alone when the item has no icon, and links to the first page of its
 section in document order. A group with no links has no entry. The entry
 holding the current page carries `aria-current`, and the panel shows that
-section's tree under its name, with the sidebar's rows, its remembered groups
+section's tree under its name, which wraps when too long for one line, with
+the sidebar's rows, its remembered groups
 and the current page scrolled into view. On a page whose link stands at the
 top level, such as a changelog, the panel renders nothing and the article
 takes its column. `navSection(items, current)` and `navFirst(item)`, from

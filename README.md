@@ -179,7 +179,8 @@ same tree:
 Each top-level item becomes a section bar entry that links to the first page
 of its section, in document order, and the entry holding the current page
 carries `aria-current`. The section panel beside it holds only the tree of
-that section, headed by its name, with the sidebar's rows; breadcrumbs and
+that section, headed by its name, which wraps onto more lines when it is too
+long for one, with the sidebar's rows; breadcrumbs and
 `PageNav` still derive from the whole tree. On a page whose link stands at the
 top level, such as a changelog, the panel renders nothing and the article takes
 its column. On a desktop the section bar is a column of fixed width

@@ -1,8 +1,9 @@
 ---
 // The label above a navigation list or panel: sentence case in a 32 px row,
-// the height of the rows beneath it.
+// the height of the rows beneath it. A label too long for one line wraps and
+// the row grows with it, so it never runs into the first row beneath.
 interface Props { class?: string }
 const { class: className } = Astro.props;
 ---
 
-<p class:list={['flex h-[32px] items-center px-[8px] text-xs font-medium text-muted', className]}><slot /></p>
+<p class:list={['flex min-h-[32px] items-center px-[8px] py-[6px] text-xs font-medium text-muted', className]}><slot /></p>
