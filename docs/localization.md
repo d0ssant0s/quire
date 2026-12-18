@@ -62,6 +62,8 @@ The reading components, `Callout`, `Breadcrumbs`, `PageNav`, `Tabs`,
 of their own, which the site translates: `Callout`'s `title`, `PageNav`'s
 `previousText` and `nextText`, and the `label` that names `Breadcrumbs`,
 `PageNav` and `Tabs` for screen readers. See [reading.md](reading.md).
+A prop named `labels` is always a `QuireLabels` object, so a component's own
+words take other names.
 
 A text prop a component already had still wins over the labels object:
 `Search`'s `label` and `placeholder`, `GlossaryFilter`'s `label` and

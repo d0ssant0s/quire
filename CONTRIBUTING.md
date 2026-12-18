@@ -26,6 +26,21 @@ without a full stop: `feat(sidebar): remember the groups a reader opens`.
   changelog entry under Breaking changes.
 - A squash merge takes the pull request's title as its subject, so CI checks
   the title as well as each commit.
+- A pull request whose commits each carry their own changelog entry, such as a
+  roadmap branch, is merged without squashing so every entry survives. When
+  `main` has not moved, fast-forward it to the tested head with
+  `git push origin <head-sha>:main`, and GitHub marks the pull request merged;
+  its merge button offers no fast-forward. Otherwise rebase-merge it.
+
+## New public components
+
+- A component's built-in text follows [localization.md](docs/localization.md):
+  a prop named `labels` always takes the shared `QuireLabels` object, and a
+  component with words of its own names them as text props, such as
+  `PageNav`'s `previousText`.
+- `scripts/check-install.mjs` builds it from the packed package in
+  `node_modules`, with an assertion. The workspace example resolves quire
+  outside `node_modules`, so it cannot catch an import that fails there.
 
 ## Hooks
 
