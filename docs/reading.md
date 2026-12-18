@@ -7,8 +7,18 @@ the theme switch, and has English defaults that a prop replaces. Their styles
 live in `styles/reading.css`, which `theme.css` already imports, so a site
 that imports `theme.css` needs no extra stylesheet.
 
-The example site shows all of them on one page, `examples/basic/src/pages/reading.astro`
-(served at `/reading/`).
+They are unreleased: they are on `main` and arrive with the next release after
+0.10.1.
+
+The documentation site in `examples/basic` shows all of them working, with
+their code, on one page, `examples/basic/src/pages/reading.astro` (served at
+`/reading/`). Its layout uses `Breadcrumbs` and `PageNav` on every page.
+
+Their text is English by default and comes from their own props, such as
+`Callout`'s `title`, `PageNav`'s `labels` and each component's `label`. They do
+not read the `QuireLabels` object the shell components take
+([localization.md](localization.md)); a site translates them by passing its
+own text.
 
 | Component | What it does |
 | --- | --- |
@@ -220,4 +230,4 @@ node scripts/check-reading.mjs
 It exports `checkReading(browser, base)`, which throws an error listing every
 failure, so a larger browser check can run it with its own Playwright browser
 and server, and `checkReadingInDev(browser)`, which starts and stops the
-development server itself.
+development server itself. `npm run check:browser` runs both.

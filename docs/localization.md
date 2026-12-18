@@ -10,8 +10,12 @@ site's other translations, and passed to a Vue island as a prop. quire adds no
 dependency for it: plural forms and numbers come from the browser's and
 Node's `Intl`.
 
-`examples/basic/src/pages/localized.astro` puts every component into German
-this way.
+Labels are unreleased: they are on `main` and arrive with the next release
+after 0.10.1.
+
+`examples/basic/src/pages/localized.astro` puts the shell, the copy controls,
+search, the glossary tools and the diagrams into German this way. The reading
+components are not among them; see below.
 
 ## Passing labels
 
@@ -52,6 +56,12 @@ therefore keep one object per language and pass it everywhere:
 | `mermaid()` integration, `renderMermaidFigure`, `pendingTags` | `diagram` |
 
 `Header` passes its labels on to the `ThemeSwitch` and `SkipLink` it renders.
+
+The reading components, `Callout`, `Breadcrumbs`, `PageNav`, `Tabs`,
+`TabItem` and `CodeTabs`, take no `labels` object. Their text comes from props
+of their own, which the site translates: `Callout`'s `title`, `PageNav`'s
+`labels` (`{ previous, next }`) and the `label` that names `Breadcrumbs`,
+`PageNav` and `Tabs` for screen readers. See [reading.md](reading.md).
 
 A text prop a component already had still wins over the labels object:
 `Search`'s `label` and `placeholder`, `GlossaryFilter`'s `label` and

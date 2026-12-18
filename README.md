@@ -10,11 +10,28 @@ quire is an independent project, not affiliated with or endorsed by Astro.
 
 ## Status
 
-Early. The package holds the design tokens, the reading styles for rendered
-Markdown, the Tailwind theme over them, the page shell as Astro components, and
-an integration that wires Tailwind and dual-theme code highlighting into the
-build, an opt-in integration that draws Mermaid diagrams at build time, and
-the first interactive component, a live search.
+Early, before 1.0. The newest release, 0.10.1, holds the design tokens, the
+reading styles for rendered Markdown, the Tailwind theme over them, the page
+shell as Astro components, the copy controls, an integration that wires
+Tailwind and dual-theme code highlighting into the build, an opt-in
+integration that draws Mermaid diagrams, and three Vue components: search, a
+glossary filter and a glossary definition dialog.
+
+`main` also holds two features no release includes yet; they arrive with the
+next release:
+
+- the reading components, `Callout`, `Breadcrumbs`, `PageNav`, `Tabs`,
+  `TabItem` and `CodeTabs`, and print styles, described in
+  [docs/reading.md](docs/reading.md);
+- translated built-in text through a `labels` object, described in
+  [docs/localization.md](docs/localization.md).
+
+quire's documentation is a site built with quire: the example in
+`examples/basic`. It covers installing, composing a page, theming, every
+component with a working example and copyable code, search, the glossary,
+diagrams and localization. Run it with
+`mise exec -- npm --workspace examples/basic run dev` and open
+<http://localhost:4321/>.
 
 ## Use
 
@@ -107,6 +124,16 @@ import ThemeScript from '@d0ssant0s/quire/components/ThemeScript.astro';
 | `Contents` | The page's headings, from Astro's Markdown headings, marking the one being read; `tree` nests them in branches that open as the reader reaches them, for long pages |
 | `NarrowContents` | The same headings in a compact disclosure for the top of the article, shown only below the width where the rail appears; a choice or Escape closes it. Give it the rail's `minDepth` and `maxDepth` |
 | `ArticleControls` | Copy buttons on the articles a site selects: a heading's address and a code block's exact text, announced through a polite status region |
+| `Callout` | A passage set apart by its kind: note, tip, important, warning or caution. Unreleased; see [docs/reading.md](docs/reading.md) |
+| `Breadcrumbs` | A trail of links to the current page, built from the sidebar's tree with `navTrail`. Unreleased |
+| `PageNav` | Links to the previous and next pages, from the same tree with `navNeighbours`. Unreleased |
+| `Tabs`, `TabItem` | Tabs over any content, with full keyboard support; sets with one `syncKey` switch together. Unreleased |
+| `CodeTabs` | Grouped code examples from data, highlighted in both themes. Unreleased |
+
+The shell components, `ArticleControls` and the Vue components take a `labels`
+object that puts their built-in text into the site's language; see
+[docs/localization.md](docs/localization.md). The reading components take
+their text as props of their own instead. Both are unreleased.
 
 A group `NavItem`, and the `Sidebar` label through its `icon` prop, can carry
 an icon: the markup of one `<svg>` element, drawn before the label in the
@@ -208,6 +235,7 @@ site's, which passes the function to quire's.
 | `trigger` | Whether to show the built-in button. Default `true` |
 | `v-model:open` | Whether the dialog is open. Default `false` |
 | `v-model:query` | The text in the field. Default `''` |
+| `labels` | The dialog's text in the site's language; see [docs/localization.md](docs/localization.md). Unreleased |
 
 A newer query, a cleared one or a closed dialog cancels the request in flight:
 the `signal` is aborted, and quire drops the answer itself if it arrives
@@ -536,7 +564,12 @@ forced colours they get the system's scrollbar back.
 ## Develop
 
 The package is the repository root, and `examples/basic` is a workspace site
-that consumes it.
+that consumes it: quire's documentation site. Its pages under `/fixtures/` are
+test inputs for the browser checks, such as a long synthetic navigation and
+searches against stand-ins; no documentation page links to them, and Pagefind
+leaves them out of the index. `npm run build` builds the site and its Pagefind
+index; under `astro dev` the site's `dev-search.mjs` integration builds the
+index from the pages the development server renders.
 
 ```sh
 mise install
@@ -564,9 +597,14 @@ deny-list.
 system scheme, highlighted code, the shell at desktop and phone widths, the
 menu button on both, the theme switch and what it remembers, the current-page
 mark and the contents rail, the copy controls, tables scrolling in their frame, a linked source
-line, the scrollbars that show only when wanted, reduced motion, and the Mermaid
-diagrams, drawn at build time and in the browser, in both themes, after a theme
-switch, without script and on a phone:
+line, the scrollbars that show only when wanted, reduced motion, search against
+a stand-in endpoint and source, the glossary tools, the localized labels, and the
+Mermaid diagrams, drawn at build time and in the browser, in both themes, after
+a theme switch, without script and on a phone. On the documentation site it
+follows every link from the home page and checks that each page and fragment
+exists, that every page fits a phone, and that the site's Pagefind search works
+on the built pages and under `astro dev`. It also runs the reading components'
+checks from `scripts/check-reading.mjs`, on the build and under `astro dev`:
 
 ```sh
 mise exec -- npx playwright install chromium   # once; or set CHROMIUM=/path/to/chromium
