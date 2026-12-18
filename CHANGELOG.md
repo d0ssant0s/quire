@@ -8,6 +8,21 @@ since the previous release, grouped as Breaking changes, Features, Changed,
 Fixed and Security; `npm run changelog` shows the next one. The release page
 on GitHub carries the same section.
 
+## 0.10.2 (2026-12-18)
+
+### Features
+
+- **reading:** add callouts, breadcrumbs, page links, tabs and print styles
+- **labels:** let a site translate the components' built-in text
+
+### Fixed
+
+- **search:** name the phone button and never offer an older query's results
+- **reading:** find TabItem panels under astro dev
+- **reading:** fit a wide diagram to the printed page
+
+[All commits](https://github.com/d0ssant0s/quire/compare/v0.10.1...v0.10.2)
+
 ## 0.10.1 (2026-12-18)
 
 ### Features
