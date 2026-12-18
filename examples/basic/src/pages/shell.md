@@ -174,8 +174,8 @@ the sidebar's rows, its remembered groups
 and the current page scrolled into view. On a page whose link stands at the
 top level, such as a changelog, the panel renders nothing and the article
 takes its column. `navSection(items, current)` and `navFirst(item)`, from
-`@d0ssant0s/quire/components/reading.ts`, give the current section and a
-section's first page for a site's own use.
+`@d0ssant0s/quire/components/reading.ts`, give the current section's item and
+the `href` of a section's first page for a site's own use.
 
 On a desktop the section bar is a column of fixed width,
 `--quire-section-bar-width` (80px), before the panel. The resize handle sizes

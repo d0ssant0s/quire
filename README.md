@@ -142,8 +142,9 @@ their text as props of their own instead. Both are available since 0.10.2.
 
 A group `NavItem`, and the `Sidebar` label through its `icon` prop, can carry
 an icon: the markup of one `<svg>` element, drawn before the label in the
-text's colour. Page links draw no icon; they start where the group labels'
-text starts. quire ships no icon set, and the markup is inserted as written, so
+text's colour. In the sidebar and the section panel page links draw no icon;
+they start where the group labels' text starts. The section bar draws the icon
+of every top-level item, a link's as well as a group's, above its label. quire ships no icon set, and the markup is inserted as written, so
 it must come from the site's build.
 
 The sidebar and the contents rail share one row style: one line of 14px text

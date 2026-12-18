@@ -91,7 +91,7 @@ export function navSection(items: NavItem[], current: string): NavItem | undefin
   return items.find((item) => holds(item, current));
 }
 
-/** The first link in document order under an item, or the item itself when it is a link; undefined for a group with no links. */
+/** The `href` of the first link in document order under an item, or the item's own `href` when it is a link; undefined for a group with no links. */
 export function navFirst(item: NavItem): string | undefined {
   return item.items ? links(item.items)[0]?.href : item.href;
 }
