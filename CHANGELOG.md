@@ -8,6 +8,14 @@ since the previous release, grouped as Breaking changes, Features, Changed,
 Fixed and Security; `npm run changelog` shows the next one. The release page
 on GitHub carries the same section.
 
+## 0.10.1 (2026-12-18)
+
+### Features
+
+- **mermaid:** draw diagrams under Astro's unified Markdown processor too
+
+[All commits](https://github.com/d0ssant0s/quire/compare/v0.10.0...v0.10.1)
+
 ## 0.10.0 (2026-12-17)
 
 ### Features
