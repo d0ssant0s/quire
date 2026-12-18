@@ -1,0 +1,152 @@
+---
+// A set of tabs over TabItem panels: grouped code examples, instructions per
+// platform, or any other content. The tabs follow the WAI-ARIA tabs pattern:
+// one tab stop, the arrow keys move between tabs and select as they go, Home
+// and End reach the ends, and the panel is the next stop. Every set on a page
+// works on its own, nested sets included; sets that share a `syncKey` switch
+// together and remember the reader's choice under `<storage>-tabs-<syncKey>`,
+// keeping the chosen tab where it was on screen. A link to an element in a
+// hidden panel opens that panel.
+//
+// The tabs are built here, so the first panel shows before any script runs.
+// Without scripting, and in print, every panel shows under its label and the
+// tab row is left out.
+import { tabPanels } from './tabs';
+
+interface Props {
+  /** Sets with the same key switch together and remember the choice. */
+  syncKey?: string;
+  /** The tab row's name for screen readers, such as "Package manager". */
+  label?: string;
+  /** Prefix of the localStorage key `<storage>-tabs-<syncKey>`, as the other components take it. */
+  storage?: string;
+  class?: string;
+}
+const { syncKey, label, storage = 'quire', class: className } = Astro.props;
+const { id: set, labels, html: panels } = tabPanels(await Astro.slots.render('default'));
+---
+
+<quire-tabs class:list={['quire-tabs', className]} data-sync={syncKey} data-storage={storage}>
+  {labels.length > 0 && (
+    <div role="tablist" aria-label={label} class="quire-tablist">
+      {labels.map((text, index) => (
+        <button
+          type="button"
+          role="tab"
+          id={`${set}-tab-${index}`}
+          aria-controls={`${set}-panel-${index}`}
+          aria-selected={index === 0 ? 'true' : 'false'}
+          tabindex={index === 0 ? 0 : -1}
+          data-value={text}
+          class="quire-tab"
+        >{text}</button>
+      ))}
+    </div>
+  )}
+  <Fragment set:html={panels} />
+</quire-tabs>
+
+<script>
+  class QuireTabs extends HTMLElement {
+    private tabs: HTMLElement[] = [];
+    private readonly onHash = () => this.reveal();
+
+    connectedCallback() {
+      const list = this.querySelector<HTMLElement>(':scope > [role=tablist]');
+      if (!list) return;
+      this.tabs = [...list.querySelectorAll<HTMLElement>(':scope > [role=tab]')];
+      list.onclick = (event) => {
+        const tab = (event.target as Element).closest<HTMLElement>('[role=tab]');
+        if (tab && this.tabs.includes(tab)) this.choose(tab);
+      };
+      list.onkeydown = (event) => {
+        const at = this.tabs.indexOf(document.activeElement as HTMLElement);
+        if (at < 0) return;
+        const step = getComputedStyle(list).direction === 'rtl' ? -1 : 1;
+        const last = this.tabs.length - 1;
+        const to = { ArrowRight: at + step, ArrowLeft: at - step, Home: 0, End: last }[event.key];
+        if (to === undefined) return;
+        event.preventDefault();
+        this.choose(this.tabs[(to + last + 1) % (last + 1)], true);
+      };
+      const stored = this.key && read(this.key);
+      if (stored) this.show(stored);
+      this.reveal();
+      addEventListener('hashchange', this.onHash);
+    }
+
+    disconnectedCallback() {
+      removeEventListener('hashchange', this.onHash);
+    }
+
+    private get key() {
+      return this.dataset.sync ? `${this.dataset.storage}-tabs-${this.dataset.sync}` : undefined;
+    }
+
+    private panel(tab: HTMLElement) {
+      return document.getElementById(tab.getAttribute('aria-controls') ?? '');
+    }
+
+    private select(chosen: HTMLElement) {
+      for (const tab of this.tabs) {
+        const selected = tab === chosen;
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        this.panel(tab)?.toggleAttribute('data-selected', selected);
+      }
+    }
+
+    /** Selects the tab with this label, if the set has one. */
+    show(value: string) {
+      const tab = this.tabs.find((candidate) => candidate.dataset.value === value);
+      if (tab) this.select(tab);
+    }
+
+    // The reader's choice: synced sets follow it and it is remembered. The
+    // chosen tab stays where it was on screen, however much the sets above it
+    // grew or shrank.
+    private choose(tab: HTMLElement, focus = false) {
+      const before = tab.getBoundingClientRect().top;
+      this.select(tab);
+      if (focus) tab.focus();
+      const value = tab.dataset.value;
+      if (!this.key || value === undefined) return;
+      for (const other of document.querySelectorAll<QuireTabs>('quire-tabs')) {
+        if (other !== this && other.dataset.sync === this.dataset.sync) other.show(value);
+      }
+      try {
+        localStorage.setItem(this.key, value);
+      } catch {
+        // The choice then lasts only for this page.
+      }
+      const moved = tab.getBoundingClientRect().top - before;
+      if (moved) scrollBy(0, moved);
+    }
+
+    // Opens the panel holding the element the address points to. Each set on
+    // the way down opens its own, so a target in a nested set is reached too.
+    private reveal() {
+      let target: HTMLElement | null = null;
+      try {
+        target = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+      } catch {
+        return;
+      }
+      if (!target || !this.contains(target)) return;
+      const tab = this.tabs.find((candidate) => this.panel(candidate)?.contains(target));
+      if (!tab || tab.getAttribute('aria-selected') === 'true') return;
+      this.select(tab);
+      requestAnimationFrame(() => target.scrollIntoView());
+    }
+  }
+
+  function read(key: string) {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }
+
+  if (!customElements.get('quire-tabs')) customElements.define('quire-tabs', QuireTabs);
+</script>

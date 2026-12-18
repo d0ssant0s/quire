@@ -1,0 +1,32 @@
+---
+// A group of code examples, one tab each, from plain data: the same command
+// for each package manager, or one call in several languages. Each example is
+// highlighted at build time in both themes, as Markdown code is, so inside a
+// `quire-prose` article it follows the theme switch and gets ArticleControls'
+// copy button. Tabs' props pass through: sets with one `syncKey` switch
+// together.
+import { Code } from 'astro:components';
+import type { CodeExample } from './reading';
+import TabItem from './TabItem.astro';
+import Tabs from './Tabs.astro';
+
+interface Props {
+  examples: CodeExample[];
+  syncKey?: string;
+  /** The tab row's name for screen readers. */
+  label?: string;
+  storage?: string;
+  class?: string;
+}
+const { examples, ...tabs } = Astro.props;
+// quire's integration highlights Markdown with the same pair.
+const themes = { light: 'github-light', dark: 'github-dark' } as const;
+---
+
+<Tabs {...tabs}>
+  {examples.map((example) => (
+    <TabItem label={example.label}>
+      <Code code={example.code} lang={(example.lang ?? 'plaintext') as never} themes={themes} data-language={example.lang ?? 'plaintext'} />
+    </TabItem>
+  ))}
+</Tabs>

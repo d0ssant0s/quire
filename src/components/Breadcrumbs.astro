@@ -1,0 +1,32 @@
+---
+// Where the page sits: a trail of links that ends at the current page. Give
+// it `items` directly, or derive them from the site's navigation tree with
+// `navTrail(sections, current)` from `./reading`. The last step is the current
+// page, marked for assistive technology and shown as text; a step without an
+// address, such as a group, is text too. A trail that is empty renders
+// nothing. It wraps on a narrow screen and prints, as the page's context.
+import type { Crumb } from './reading';
+
+interface Props {
+  items: Crumb[];
+  /** The navigation's name for screen readers. */
+  label?: string;
+  class?: string;
+}
+const { items, label = 'Breadcrumb', class: className } = Astro.props;
+const last = items.length - 1;
+---
+
+{items.length > 0 && (
+  <nav aria-label={label} class:list={['quire-breadcrumbs', className]} data-pagefind-ignore>
+    <ol>
+      {items.map((item, index) =>
+        index === last ? (
+          <li><span aria-current="page">{item.label}</span></li>
+        ) : (
+          <li>{item.href ? <a href={item.href}>{item.label}</a> : <span>{item.label}</span>}</li>
+        ),
+      )}
+    </ol>
+  </nav>
+)}

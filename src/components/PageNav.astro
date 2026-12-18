@@ -1,0 +1,41 @@
+---
+// Links to the previous and next pages, for the foot of an article. Give it
+// `previous` and `next` directly, or spread `navNeighbours(sections, current)`
+// from `./reading` to follow the order of the site's navigation tree. Either
+// may be absent; with neither it renders nothing. The next page keeps the
+// right-hand column when there is no previous one, and on a narrow screen the
+// two stack. The links carry rel=prev and rel=next. It is navigation, so it
+// is left out of print.
+import type { PageLink } from './reading';
+
+interface Props {
+  previous?: PageLink;
+  next?: PageLink;
+  /** The navigation's name for screen readers. */
+  label?: string;
+  /** The words above each link's title. */
+  labels?: { previous?: string; next?: string };
+  class?: string;
+}
+const { previous, next, label = 'Pages', labels = {}, class: className } = Astro.props;
+const words = { previous: 'Previous', next: 'Next', ...labels };
+const links = [
+  previous && { ...previous, rel: 'prev', kind: words.previous, arrow: 'M10 3.5 5.5 8l4.5 4.5' },
+  next && { ...next, rel: 'next', kind: words.next, arrow: 'M6 3.5 10.5 8 6 12.5' },
+].filter((link) => !!link);
+---
+
+{links.length > 0 && (
+  <nav aria-label={label} class:list={['quire-page-nav', className]} data-pagefind-ignore>
+    {links.map((link) => (
+      <a href={link.href} rel={link.rel} class="quire-page-nav-link" data-rel={link.rel}>
+        <span class="quire-page-nav-kind">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={link.arrow} /></svg>
+          {link.kind}
+        </span>
+        <span class="quire-page-nav-title">{link.label}</span>
+        {link.description && <span class="quire-page-nav-description">{link.description}</span>}
+      </a>
+    ))}
+  </nav>
+)}

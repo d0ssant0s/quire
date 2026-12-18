@@ -1,0 +1,11 @@
+---
+// One panel of a Tabs set; its `label` names its tab. Put it directly in Tabs,
+// which finds it, gives it its tab and replaces this marker. Any content goes
+// in the default slot, other Tabs included.
+interface Props {
+  label: string;
+}
+const { label } = Astro.props;
+---
+
+<div class="quire-tab-panel" data-quire-tab-pending={label}><slot /></div>

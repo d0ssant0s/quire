@@ -39,13 +39,16 @@
   .quire-prose summary { cursor: pointer; font-weight: 500; }
 
   /* Astro's Shiki output carries both themes; the dark one is chosen here, as
-     the page's scheme decides, so highlighting follows the theme switch. */
-  @media (prefers-color-scheme: dark) {
+     the page's scheme decides, so highlighting follows the theme switch. On
+     screen only: print is always light (reading.css). */
+  @media screen and (prefers-color-scheme: dark) {
     :root:not([data-theme]) .quire-prose pre.astro-code,
     :root:not([data-theme]) .quire-prose pre.astro-code span { color: var(--shiki-dark) !important; }
   }
-  :root[data-theme='dark'] .quire-prose pre.astro-code,
-  :root[data-theme='dark'] .quire-prose pre.astro-code span { color: var(--shiki-dark) !important; }
+  @media screen {
+    :root[data-theme='dark'] .quire-prose pre.astro-code,
+    :root[data-theme='dark'] .quire-prose pre.astro-code span { color: var(--shiki-dark) !important; }
+  }
 
   /* An accordion: a heading is the summary, and its marker turns when open.
      Nested accordions indent one level. */

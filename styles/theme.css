@@ -1,7 +1,7 @@
 /* Everything quire styles: the tokens, the reading styles for rendered
-   Markdown, and Tailwind's view of the tokens, which quire's components and the
-   site's pages both use. A site's stylesheet imports Tailwind and then this
-   file:
+   Markdown and the reading components, the print styles, and Tailwind's view
+   of the tokens, which quire's components and the site's pages both use. A
+   site's stylesheet imports Tailwind and then this file:
 
      @import 'tailwindcss';
      @import '@d0ssant0s/quire/theme.css';
@@ -11,6 +11,7 @@
 
 @import './tokens.css';
 @import './prose.css';
+@import './reading.css';
 
 /* Tailwind skips node_modules when it looks for class names, so the shell's own
    components are named here, relative to this file. */

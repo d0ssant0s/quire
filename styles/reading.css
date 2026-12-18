@@ -1,0 +1,101 @@
+/* The reading components (Callout, Breadcrumbs, PageNav, Tabs and CodeTabs)
+   and the print styles for a whole page. Plain CSS that reads only the tokens,
+   like prose.css, and imported after it, so a component inside a quire-prose
+   article keeps its own spacing. */
+
+@layer components {
+  /* A callout takes one status tone: a soft background, a border of the tone
+     and a title in it. --_tone is the component's own, not a token to set. */
+  .quire-callout { --_tone: var(--quire-info); --_tone-soft: var(--quire-info-soft); max-width: var(--quire-measure); margin: 0 0 14px; padding: 10px 14px 12px; border: 1px solid color-mix(in srgb, var(--_tone) 28%, transparent); border-radius: var(--quire-radius); background: var(--_tone-soft); color: var(--quire-fg); overflow-wrap: break-word; }
+  .quire-callout[data-type='tip'] { --_tone: var(--quire-ok); --_tone-soft: var(--quire-ok-soft); }
+  .quire-callout[data-type='important'] { --_tone: var(--quire-accent); --_tone-soft: var(--quire-accent-soft); }
+  .quire-callout[data-type='warning'] { --_tone: var(--quire-warn); --_tone-soft: var(--quire-warn-soft); }
+  .quire-callout[data-type='caution'] { --_tone: var(--quire-danger); --_tone-soft: var(--quire-danger-soft); }
+  .quire-callout-title { display: flex; align-items: center; gap: 7px; margin: 0 0 4px; color: var(--_tone); font-size: 13.5px; font-weight: 600; line-height: 20px; }
+  .quire-callout-icon { flex: none; width: 16px; height: 16px; }
+  .quire-callout-body > :first-child { margin-top: 0; }
+  .quire-callout-body > :last-child { margin-bottom: 0; }
+
+  /* Breadcrumbs: one muted line that wraps, the current page in the text's colour. */
+  .quire-breadcrumbs { margin: 0 0 12px; color: var(--quire-muted); font-size: 13px; line-height: 20px; }
+  .quire-breadcrumbs ol { display: flex; flex-wrap: wrap; align-items: center; margin: 0; padding: 0; list-style: none; }
+  .quire-breadcrumbs li { display: inline-flex; align-items: center; min-width: 0; margin: 0; }
+  .quire-breadcrumbs li + li::before { content: '/' / ''; margin-inline: 8px; color: var(--quire-faint); }
+  .quire-breadcrumbs a { color: inherit; text-decoration: none; }
+  .quire-breadcrumbs a:hover { color: var(--quire-fg); text-decoration: underline; text-underline-offset: 3px; }
+  .quire-breadcrumbs [aria-current='page'] { color: var(--quire-fg); font-weight: 500; }
+
+  /* Previous and next: two cards side by side, stacked on a narrow screen. */
+  .quire-page-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 48px 0 0; }
+  .quire-page-nav-link { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px 16px; border: 1px solid var(--quire-border); border-radius: var(--quire-radius); background: var(--quire-surface); color: var(--quire-fg); text-decoration: none; }
+  .quire-page-nav-link:hover { border-color: var(--quire-border-strong); }
+  .quire-page-nav-link:hover .quire-page-nav-title { color: var(--quire-accent); }
+  .quire-page-nav-link[data-rel='next'] { grid-column: 2; align-items: flex-end; text-align: end; }
+  .quire-page-nav-kind { display: inline-flex; align-items: center; gap: 4px; color: var(--quire-muted); font-size: 12px; line-height: 18px; }
+  .quire-page-nav-link[data-rel='next'] .quire-page-nav-kind { flex-direction: row-reverse; }
+  .quire-page-nav-title { max-width: 100%; font-size: 15px; font-weight: 500; line-height: 22px; }
+  .quire-page-nav-description { color: var(--quire-muted); font-size: 13px; line-height: 19px; }
+  @media (max-width: 40rem) {
+    .quire-page-nav { grid-template-columns: minmax(0, 1fr); }
+    .quire-page-nav-link[data-rel='next'] { grid-column: auto; }
+  }
+
+  /* Tabs: a row of tabs over a rule, the chosen one underlined in the accent.
+     A row too long for the column scrolls sideways. */
+  .quire-tabs { display: block; margin: 0 0 14px; }
+  .quire-tablist { display: flex; gap: 2px; margin: 0 0 10px; overflow-x: auto; border-bottom: 1px solid var(--quire-border); }
+  .quire-tab { flex: none; padding: 6px 10px 7px; border: 0; border-radius: 6px 6px 0 0; background: none; color: var(--quire-muted); font: inherit; font-size: 13px; font-weight: 500; line-height: 20px; cursor: pointer; }
+  .quire-tab:hover { color: var(--quire-fg); }
+  .quire-tab[aria-selected='true'] { color: var(--quire-fg); box-shadow: inset 0 -2px var(--quire-accent); }
+  .quire-tab:focus-visible { outline-offset: -2px; }
+  .quire-tab-panel:not([data-selected]) { display: none; }
+  .quire-tab-panel:focus-visible { outline-offset: 4px; }
+  .quire-tab-panel > :last-child { margin-bottom: 0; }
+  @media (forced-colors: active) {
+    .quire-tab[aria-selected='true'] { box-shadow: none; text-decoration: underline 2px; text-underline-offset: 6px; }
+  }
+  /* Without scripting, and on paper, every panel shows under its label. */
+  @media print, (scripting: none) {
+    .quire-tablist { display: none; }
+    .quire-tab-panel:not([data-selected]) { display: block; }
+    .quire-tab-panel { margin: 0 0 14px; padding-inline-start: 12px; border-inline-start: 2px solid var(--quire-border); }
+    .quire-tab-panel::before { content: attr(data-label); display: block; margin: 0 0 6px; color: var(--quire-muted); font-size: 12px; font-weight: 600; }
+  }
+}
+
+/* Print: the article alone, light, on the page's full width. The shell's
+   header, sidebar, rail, skip link, contents disclosure, search and copy
+   controls are left out, and so are previous and next. Code wraps rather
+   than running off the paper, a table is a table again rather than a
+   scrolling frame, and a link to another site shows its address. These rules
+   sit outside every layer, so they win over the utilities that lay out the
+   shell. */
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root,
+  :root[data-theme] { color-scheme: light; }
+  header:has([data-quire-theme]),
+  [data-quire-skip],
+  [data-quire-sidebar],
+  [data-quire-sidebar-brand],
+  [data-quire-resize],
+  [data-quire-scrim],
+  [data-quire-rail],
+  [data-quire-narrow-contents],
+  [data-quire-search],
+  [data-quire-glossary-tools],
+  .quire-copy-control,
+  .quire-page-nav { display: none; }
+  [data-quire-shell] { display: block; min-height: 0; }
+  [data-quire-main] { max-width: none; padding: 0; }
+  .quire-prose { font-size: 11pt; line-height: 1.55; }
+  .quire-prose > :where(p, ul, ol, dl, blockquote, h2, h3, h4, h5, h6, details) { max-width: none; }
+  .quire-prose :where(h2, h3, h4, h5, h6) { break-after: avoid; }
+  .quire-prose :where(figure, img, tr, blockquote, .quire-callout, .quire-diagram, .quire-figure) { break-inside: avoid; }
+  .quire-prose :where(p, li) { orphans: 3; widows: 3; }
+  .quire-prose pre { white-space: pre-wrap; overflow: visible; overflow-wrap: anywhere; }
+  .quire-prose table { display: table; width: 100%; max-width: 100%; overflow: visible; }
+  .quire-prose thead { display: table-header-group; }
+  .quire-prose :where(td, th) { overflow-wrap: anywhere; }
+  .quire-prose a[href^='http']::after { content: ' (' attr(href) ')'; color: var(--quire-muted); font-size: 0.85em; overflow-wrap: anywhere; }
+}

@@ -1,0 +1,189 @@
+---
+// The reading components on one page in the full shell: breadcrumbs above the
+// title, callouts of every kind, grouped code examples that switch together,
+// tabs over arbitrary content (a nested set among them), and previous/next
+// links at the foot. Print it to see the article alone.
+import type { MarkdownHeading } from 'astro';
+import { Code } from 'astro:components';
+import type { NavItem } from '@d0ssant0s/quire';
+import ArticleControls from '@d0ssant0s/quire/components/ArticleControls.astro';
+import Breadcrumbs from '@d0ssant0s/quire/components/Breadcrumbs.astro';
+import Callout from '@d0ssant0s/quire/components/Callout.astro';
+import CodeTabs from '@d0ssant0s/quire/components/CodeTabs.astro';
+import Contents from '@d0ssant0s/quire/components/Contents.astro';
+import Header from '@d0ssant0s/quire/components/Header.astro';
+import NarrowContents from '@d0ssant0s/quire/components/NarrowContents.astro';
+import Page from '@d0ssant0s/quire/components/Page.astro';
+import PageNav from '@d0ssant0s/quire/components/PageNav.astro';
+import Sidebar from '@d0ssant0s/quire/components/Sidebar.astro';
+import TabItem from '@d0ssant0s/quire/components/TabItem.astro';
+import Tabs from '@d0ssant0s/quire/components/Tabs.astro';
+import ThemeScript from '@d0ssant0s/quire/components/ThemeScript.astro';
+import { navNeighbours, navTrail } from '@d0ssant0s/quire/components/reading.ts';
+import '../styles/site.css';
+
+const title = 'Reading components';
+const current = Astro.url.pathname;
+// One tree feeds the sidebar, the breadcrumbs and previous/next.
+const sections: NavItem[] = [
+  { label: 'Home', href: '/' },
+  {
+    label: 'Reading',
+    items: [
+      { label: 'Guide', href: '/guide/' },
+      { label: 'Diagrams', href: '/diagrams/' },
+      { label: 'Reading components', href: '/reading/' },
+      { label: 'Glossary', href: '/glossary/' },
+    ],
+  },
+];
+const trail = [{ label: 'Home', href: '/' }, ...navTrail(sections, current)];
+const neighbours = navNeighbours(sections, current);
+
+const headings: MarkdownHeading[] = [
+  { depth: 2, slug: 'callouts', text: 'Callouts' },
+  { depth: 2, slug: 'tabs', text: 'Tabs' },
+  { depth: 3, slug: 'code-examples', text: 'Code examples' },
+  { depth: 3, slug: 'any-content', text: 'Any content' },
+  { depth: 3, slug: 'independent-sets', text: 'Independent sets' },
+  { depth: 2, slug: 'print', text: 'On paper' },
+];
+
+const install = [
+  { label: 'npm', lang: 'sh', code: 'npm install @d0ssant0s/quire' },
+  { label: 'pnpm', lang: 'sh', code: 'pnpm add @d0ssant0s/quire' },
+  { label: 'Yarn', lang: 'sh', code: 'yarn add @d0ssant0s/quire' },
+];
+const run = [
+  { label: 'npm', lang: 'sh', code: 'npm run dev' },
+  { label: 'pnpm', lang: 'sh', code: 'pnpm dev' },
+  { label: 'Yarn', lang: 'sh', code: 'yarn dev' },
+];
+const config = `import { defineConfig } from 'astro/config';
+import quire from '@d0ssant0s/quire';
+
+export default defineConfig({ integrations: [quire()] });`;
+const request = `GET /api/search?q=tables HTTP/1.1
+Accept: application/json`;
+const response = `{
+  "results": [{ "title": "Tables", "url": "/guide/#tables" }]
+}`;
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} · quire example</title>
+    <ThemeScript />
+  </head>
+  <body class="min-h-screen bg-bg text-fg">
+    <Page>
+      <Header slot="header" menu>
+        <a href="/" data-quire-brand class="flex items-center font-semibold">quire example</a>
+      </Header>
+      <a slot="brand" href="/" class="font-semibold">quire example</a>
+      <Sidebar slot="sidebar" items={sections} current={current} />
+      <Breadcrumbs items={trail} />
+      <h1 class="text-[30px] font-semibold">{title}</h1>
+      <NarrowContents headings={headings} class="mt-5" />
+      <article class="quire-prose mt-7">
+        <p>
+          The components a documentation page reaches for beyond Markdown. Each
+          takes plain data from the site, reads only the tokens, and follows the
+          theme switch.
+        </p>
+
+        <h2 id="callouts">Callouts</h2>
+        <p>Five kinds, each with its own tone, icon and English title.</p>
+        <Callout>A note adds context the reader may want, without interrupting.</Callout>
+        <Callout type="tip">
+          <p>Tips can hold any content: a list, <a href="/guide/">a link</a> or <code>inline code</code>.</p>
+          <ul>
+            <li>Keep them short.</li>
+            <li>Put the action first.</li>
+          </ul>
+        </Callout>
+        <Callout type="important">Important points are things the reader needs to succeed.</Callout>
+        <Callout type="warning" title="Before you upgrade">A title of the site's own replaces the default one.</Callout>
+        <Callout type="caution">Caution marks an action with a risk, such as deleting data.</Callout>
+        <Callout type="note" title={false}>Without a title, a callout is only its tone and content.</Callout>
+
+        <h2 id="tabs">Tabs</h2>
+        <p>
+          Use the arrow keys, Home and End in a tab row; Tab moves on to the
+          panel. Every set works on its own unless sets share a sync key.
+        </p>
+
+        <h3 id="code-examples">Code examples</h3>
+        <p>Both groups share the key <code>package-manager</code>: choose one, and the other follows and is remembered.</p>
+        <CodeTabs examples={install} syncKey="package-manager" label="Package manager" />
+        <p>Then start the site:</p>
+        <CodeTabs examples={run} syncKey="package-manager" label="Package manager" />
+
+        <h3 id="any-content">Any content</h3>
+        <Tabs label="Platform">
+          <TabItem label="macOS">
+            <ol>
+              <li>Install Node.js from the installer or with Homebrew.</li>
+              <li>Open Terminal and check the version with <code>node --version</code>.</li>
+            </ol>
+          </TabItem>
+          <TabItem label="Linux">
+            <p>Use your distribution's packages:</p>
+            <Tabs label="Distribution">
+              <TabItem label="Debian">
+                <Code code="sudo apt install nodejs npm" lang="sh" themes={{ light: 'github-light', dark: 'github-dark' }} data-language="sh" />
+              </TabItem>
+              <TabItem label="Fedora">
+                <Code code="sudo dnf install nodejs" lang="sh" themes={{ light: 'github-light', dark: 'github-dark' }} data-language="sh" />
+              </TabItem>
+            </Tabs>
+          </TabItem>
+          <TabItem label="Windows">
+            <p id="windows-path">Add Node.js to <code>PATH</code> when the installer asks.</p>
+            <table>
+              <thead><tr><th>Shell</th><th>Check</th></tr></thead>
+              <tbody>
+                <tr><td>PowerShell</td><td><code>node --version</code></td></tr>
+                <tr><td>Command Prompt</td><td><code>node --version</code></td></tr>
+              </tbody>
+            </table>
+            <Callout type="tip">Restart the terminal after installing.</Callout>
+          </TabItem>
+        </Tabs>
+
+        <h3 id="independent-sets">Independent sets</h3>
+        <p>A set without a sync key keeps its own choice.</p>
+        <Tabs label="Exchange">
+          <TabItem label="Request & headers">
+            <Code code={request} lang="http" themes={{ light: 'github-light', dark: 'github-dark' }} data-language="http" />
+          </TabItem>
+          <TabItem label="Response">
+            <Code code={response} lang="json" themes={{ light: 'github-light', dark: 'github-dark' }} data-language="json" />
+          </TabItem>
+        </Tabs>
+
+        <h2 id="print">On paper</h2>
+        <p>
+          Printed, the page drops the header, the sidebar, the contents and the
+          links below, and is light whatever the theme. Every tab panel shows under
+          its label, code wraps, tables print whole, and a link to <a href="https://astro.build">another
+          site</a> shows its address.
+        </p>
+        <CodeTabs examples={[{ label: 'astro.config.mjs', lang: 'js', code: config }]} />
+        <table>
+          <thead><tr><th>Component</th><th>On screen</th><th>On paper</th></tr></thead>
+          <tbody>
+            <tr><td>Callout</td><td>Tone, icon and title</td><td>Kept, never split across pages</td></tr>
+            <tr><td>Breadcrumbs</td><td>Links to the page's parents</td><td>Kept, as the page's place</td></tr>
+            <tr><td>Tabs</td><td>One panel at a time</td><td>Every panel, each under its label</td></tr>
+            <tr><td>PageNav</td><td>Previous and next pages</td><td>Left out</td></tr>
+          </tbody>
+        </table>
+      </article>
+      <PageNav {...neighbours} />
+      <Contents slot="rail" headings={headings} />
+    </Page>
+    <ArticleControls />
+  </body>
+</html>
