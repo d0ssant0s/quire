@@ -53,6 +53,11 @@ const skipText = skip ?? text.skip;
   const root = document.documentElement;
   const wide = matchMedia('(min-width: 64rem)');
   const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-quire-menu]')];
+  // Beside a section bar the button collapses the section panel alone, and
+  // the section bar stays. A page whose panel renders nothing, as Page marks
+  // with data-quire-no-panel, has nothing to collapse on a wide screen:
+  // theme.css hides the button there, and neither it nor Ctrl+B does anything.
+  const panelless = document.querySelector('[data-quire-no-panel]') !== null;
   const sync = () => {
     const open = wide.matches ? !root.hasAttribute('data-sidebar-collapsed') : root.hasAttribute('data-sidebar-open');
     for (const button of buttons) button.setAttribute('aria-expanded', String(open));
@@ -64,6 +69,7 @@ const skipText = skip ?? text.skip;
   for (const button of buttons) {
     button.addEventListener('click', () => {
       if (wide.matches) {
+        if (panelless) return;
         const collapsed = root.toggleAttribute('data-sidebar-collapsed');
         try {
           localStorage.setItem(`${button.dataset.quireStorage}-sidebar`, collapsed ? 'collapsed' : '');
@@ -91,6 +97,7 @@ const skipText = skip ?? text.skip;
   addEventListener('keydown', (event) => {
     if (!buttons.length || event.key.toLowerCase() !== 'b' || !(mac ? event.metaKey : event.ctrlKey) || event.altKey || event.shiftKey) return;
     if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (wide.matches && panelless) return;
     event.preventDefault();
     buttons[0].click();
   });

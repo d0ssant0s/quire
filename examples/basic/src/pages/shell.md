@@ -177,6 +177,13 @@ takes its column. `navSection(items, current)` and `navFirst(item)`, from
 `@d0ssant0s/quire/components/reading.ts`, give the current section's item and
 the `href` of a section's first page for a site's own use.
 
+On a desktop the menu button and Ctrl+B collapse the section panel alone. The
+section bar keeps its column and its links, the article widens, and a framed
+header shows its `data-quire-brand` element until the panel returns. The
+choice is remembered like the single sidebar's. A page without a panel has
+nothing to collapse, so on a desktop its menu button is hidden and Ctrl+B is
+left to the browser.
+
 On a desktop the section bar is a column of fixed width,
 `--quire-section-bar-width` (80px), before the panel. The resize handle sizes
 the panel alone, with the sidebar's stored width; at its most it leaves the

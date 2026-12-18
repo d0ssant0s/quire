@@ -197,7 +197,12 @@ drawer. A page without a `SectionBar` keeps the single sidebar.
 
 On a desktop the menu button shows a panel icon that closes the sidebar, or
 opens it once collapsed; Ctrl+B, or Cmd+B on a Mac, presses it except while
-typing in a field. A handle on the sidebar's edge resizes it: drag it, or focus
+typing in a field. Beside a section bar, collapsing hides the section panel
+alone: the section bar keeps its column and its links, the article widens, and
+a framed header shows its `data-quire-brand` element until the panel returns.
+A page without a panel, such as a top-level changelog, has nothing to
+collapse, so on a desktop its menu button is hidden and Ctrl+B is left to the
+browser. A handle on the sidebar's edge resizes it: drag it, or focus
 it and use the arrow keys (Shift for bigger steps), Home and End. The width
 stays between 208px and what leaves the article 640px, also as the window
 narrows; beside a section bar, 640px after the section bar and the contents

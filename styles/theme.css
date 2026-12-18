@@ -95,6 +95,16 @@
   }
 }
 
+/* Beside a section bar, a page without a section panel, such as a top-level
+   changelog, has nothing to collapse on a desktop, so the menu button is
+   hidden there, framed or not. Outside every layer, so it wins over the
+   button's own display. */
+@media (min-width: 64rem) {
+  :root:has([data-quire-no-panel]) [data-quire-menu] {
+    display: none;
+  }
+}
+
 /* Beside a section bar, the sidebar's most width leaves the article 640px
    after the section bar and, from xl up, the contents rail. Page's handle and
    ThemeScript subtract this room in the width's clamp; without a section bar

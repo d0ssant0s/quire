@@ -68,6 +68,10 @@ const bar = barHtml !== '';
 const scriptless = (html: string) => html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '').trim();
 const sidebar = (bar ? scriptless(sidebarHtml) : sidebarHtml) !== '';
 const rail = railHtml !== '';
+// Beside a section bar, a page whose panel renders nothing marks its shell
+// data-quire-no-panel: on a desktop there is nothing to collapse, so theme.css
+// hides the header's menu button and Header's script leaves Ctrl+B alone.
+const panelless = bar && !sidebar;
 const framed = Astro.slots.has('header');
 const brand = framed && sidebar && Astro.slots.has('brand');
 const frame = [bar && 'section-bar', sidebar && 'sidebar', brand && 'brand'].filter(Boolean).join(' ');
@@ -143,7 +147,7 @@ const barColumn = [
 
 <div data-quire-frame={framed ? frame : undefined} class="contents">
   {framed && <slot name="header" />}
-  <div data-quire-shell class:list={['grid grid-cols-[minmax(0,1fr)]', columns, height, className]}>
+  <div data-quire-shell data-quire-no-panel={panelless ? '' : undefined} class:list={['grid grid-cols-[minmax(0,1fr)]', columns, height, className]}>
     {bar && brand && (
       <div data-quire-sidebar-brand class="sticky top-0 z-2 col-span-2 col-start-1 row-start-1 -mt-(--quire-header) -mb-[100vh] hidden h-(--quire-header) items-center gap-2 self-start border-r border-line bg-sidebar px-[20px] lg:flex lg:sidebar-collapsed:hidden"><slot name="brand" /></div>
     )}
