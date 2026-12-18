@@ -1713,8 +1713,21 @@ for (const run of [() => checkReading(browser, base), () => checkReadingInDev(br
 
 // Search under `astro dev`, with no build, no index on disk and no stand-in:
 // the site's dev-search integration indexes the pages the development server
-// renders, and the header's search finds them with the same filters.
+// renders, and the header's search finds them with the same filters. Choosing a
+// result with the keyboard opens that page: the journey starts on a page the
+// search does not find, so the destination is a different page, and it waits
+// for that page to load before closing, since closing a page mid-navigation can
+// hang. Every wait and the cleanup are bounded, so a fault fails the step
+// instead of stalling the run.
 {
+  // Settles with the promise, or fails after `ms` naming what did not finish.
+  const within = (ms, what, promise) => {
+    let timer;
+    const late = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`${what} did not finish in ${ms / 1000}s`)), ms);
+    });
+    return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+  };
   const { dev } = await import('astro');
   const development = await dev({
     root: fileURLToPath(new URL('../examples/basic/', import.meta.url)),
@@ -1723,26 +1736,40 @@ for (const run of [() => checkReading(browser, base), () => checkReadingInDev(br
   });
   const origin = `http://127.0.0.1:${development.address.port}`;
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  page.setDefaultTimeout(30000);
   try {
     // A first visit compiles the page and lets Vite settle its dependencies.
-    await page.goto(`${origin}/guide/`, { waitUntil: 'networkidle' });
+    await page.goto(`${origin}/install/`, { waitUntil: 'networkidle' });
     await page.reload({ waitUntil: 'networkidle' });
     await page.waitForFunction(() => document.querySelector('[data-quire-search]') && !document.querySelector('astro-island[ssr]'));
     await page.keyboard.press('Control+K');
     await page.waitForSelector('[role=dialog]');
     await page.keyboard.type('accordion');
     await page.waitForSelector('[role=dialog] [role=option]', { timeout: 60000 });
-    const titles = await page.$$eval('[role=dialog] [role=option]', (items) => items.map((item) => item.querySelector('span').textContent).sort().join('|'));
-    expect('astro dev: search finds the pages with the word', titles, 'Markdown styles|Page shell');
+    const found = await page.$$eval('[role=dialog] [role=option]', (items) => items.map((item) => item.querySelector('span').textContent));
+    expect('astro dev: search finds the pages with the word', [...found].sort().join('|'), 'Markdown styles|Page shell');
     const chips = await page.$$eval('[role=dialog] [data-quire-search-filters] button', (buttons) => buttons.map((button) => `${button.textContent.replace(/\s+/g, ' ').trim()}${button.getAttribute('aria-pressed') === 'true' ? '*' : ''}`).join('|'));
     expect('astro dev: search filters by navigation group', chips, 'All 2*|Components 1|Localization 0|Reference 0|Start 0|Writing 1');
-    await page.keyboard.press('ArrowDown');
-    await Promise.all([page.waitForURL(/\/(guide|shell)\/$/), page.keyboard.press('Enter')]);
+    // Arrow down to "Page shell" wherever it ranks, then choose it with Enter.
+    const highlightedTitle = () => page.$$eval('[role=dialog] [role=option][data-highlighted]', (items) => items.map((item) => item.querySelector('span').textContent).join());
+    let highlighted = '';
+    for (let step = 0; step < found.length && highlighted !== 'Page shell'; step += 1) {
+      await page.keyboard.press('ArrowDown');
+      highlighted = await highlightedTitle();
+    }
+    if (highlighted !== 'Page shell') throw new Error(`the arrow keys never highlighted "Page shell"; the last highlighted was ${JSON.stringify(highlighted)}`);
+    await Promise.all([page.waitForURL(`${origin}/shell/`, { waitUntil: 'load', timeout: 30000 }), page.keyboard.press('Enter')]);
+    expect('astro dev: choosing a result opens its page', await page.textContent('h1'), 'Page shell');
   } catch (error) {
     problems.push(`astro dev: search: ${error.message.split('\n')[0]}`);
   } finally {
-    await page.close();
-    await development.stop();
+    for (const [what, close] of [['closing the dev search page', () => page.close()], ['stopping astro dev', () => development.stop()]]) {
+      try {
+        await within(30000, what, close());
+      } catch (error) {
+        problems.push(`astro dev: search: ${error.message}`);
+      }
+    }
   }
 }
 
