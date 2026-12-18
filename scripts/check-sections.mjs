@@ -7,9 +7,9 @@
 // handle sizing the panel alone and leaving the article 640px; the brand
 // across both columns of a framed header; the two landmarks and the keyboard
 // order. The crowded fixture, /fixtures/sections-crowded/, has a section bar
-// taller than the window and a section name too long for two lines: focus
-// never hides an entry under the brand, and the panel's heading wraps rather
-// than running into its first row. The shell fixture,
+// taller than the window and a section name too long for two lines: the label
+// is clamped, focus never hides an entry under the brand, and the panel's
+// heading wraps rather than running into its first row. The shell fixture,
 // which does not turn the section bar on, keeps today's shell.
 //
 // checkSections takes a Playwright browser and the address the built example
@@ -82,6 +82,7 @@ export async function checkSections(browser, base) {
     expect('section panel: the current page is scrolled into view', current.top >= scroller.top && current.bottom <= scroller.bottom, true);
     expect('section panel: scrolled to reach it', await page.$eval('[data-quire-sidebar]', (element) => element.scrollTop > 0), true);
     expect('section panel: the current row is filled', await page.$eval('[data-quire-sidebar] [aria-current=page]', (link) => getComputedStyle(link).backgroundColor), 'rgb(238, 242, 255)');
+    expect('section bar: a page deep in a group marks its section', await page.$$eval('[data-quire-section-bar] [aria-current]', (links) => links.map((link) => link.title).join()), 'Reference');
     await page.done();
   }
 
@@ -191,24 +192,38 @@ export async function checkSections(browser, base) {
   {
     const page = await open(`${sections}/`);
     expect('landmarks: the section bar and the panel are named apart', await page.$$eval('[data-quire-section-bar] nav, [data-quire-sidebar] nav', (navs) => navs.map((nav) => nav.getAttribute('aria-label')).join('|')), 'Sections|Start');
+    // A stop counts for the panel only on one of its own links or group
+    // summaries; the resize handle between the panel and the article is passed over.
     const regions = [];
     for (let step = 0; step < 24; step += 1) {
       await page.keyboard.press('Tab');
       const region = await page.evaluate(() => {
         const element = document.activeElement;
-        if (element.closest('[data-quire-section-bar]')) return 'bar';
-        if (element.closest('[data-quire-sidebar], [data-quire-resize]')) return 'panel';
+        if (element.matches('[data-quire-section-bar] a')) return 'bar';
+        if (element.matches('[data-quire-sidebar] nav :is(a, summary)')) return 'panel';
         if (element.closest('main')) return 'article';
         return null;
       });
       if (region && regions.at(-1) !== region) regions.push(region);
     }
-    expect('keyboard: the order of the columns', regions.slice(0, 3).join(' → '), 'bar → panel → article');
+    expect('keyboard: the order of the columns, through the panel\'s own links', regions.slice(0, 3).join(' → '), 'bar → panel → article');
     await page.done();
   }
 
   // The crowded fixture, a section bar taller than the window.
   const crowded = '/fixtures/sections-crowded';
+
+  // A section's name too long for two lines is clamped to two in its entry.
+  {
+    const page = await open(`${crowded}/`);
+    const label = await page.$eval('[data-quire-section-bar] a[title^=Deployment] span:last-child', (element) => {
+      const line = parseFloat(getComputedStyle(element).lineHeight);
+      return { shown: Math.round(element.getBoundingClientRect().height / line), natural: Math.round(element.scrollHeight / line) };
+    });
+    expect('crowded: the long name would run past two lines', label.natural >= 3, true);
+    expect('crowded: the long name is clamped to two lines', label.shown, 2);
+    await page.done();
+  }
 
   // Reverse-tabbing through a section bar taller than the window, every entry
   // that takes focus shows whole, below the brand's cell.
