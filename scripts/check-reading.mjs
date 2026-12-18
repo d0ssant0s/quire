@@ -2,7 +2,8 @@
 // browser: callouts and their tones in both themes, breadcrumbs, previous and
 // next links, tabs (structure, pointer, keyboard and focus, synced and
 // remembered sets, independent and nested sets, links into a hidden panel),
-// the page without scripting, the printed page, and a phone's width.
+// the page without scripting, the printed page, and a phone's width; and on
+// /diagrams/, that a printed diagram fits the paper.
 //
 // checkReading takes a Playwright browser and the address the example is
 // served at; it throws listing every failure. checkReadingInDev runs the same
@@ -194,6 +195,30 @@ export async function checkReading(browser, base) {
     await page.done();
   }
 
+  // Diagrams on paper: one wider than the paper shrinks to fit it, though on
+  // screen it stops at three quarters of its size and its frame scrolls.
+  {
+    const context = await browser.newContext({ viewport: { width: 688, height: 900 } });
+    const page = await context.newPage();
+    await page.goto(`${base}/diagrams/`);
+    await page.waitForFunction(() => [...document.querySelectorAll('[data-quire-mermaid]')].every((block) => block.querySelector(':scope > figure.quire-diagram > svg')));
+    const diagrams = () => page.$$eval('.quire-prose figure.quire-diagram', (figures) => figures.map((figure) => {
+      const svg = figure.querySelector(':scope > svg');
+      return {
+        overflow: figure.scrollWidth - figure.clientWidth,
+        scale: svg.getBoundingClientRect().width / parseFloat(getComputedStyle(svg).getPropertyValue('--diagram-width')),
+      };
+    }));
+    const screen = await diagrams();
+    expect('diagrams on the page', screen.length, 5);
+    expect('on screen a diagram shrinks no further than three quarters', screen.every(({ scale }) => scale >= 0.749), true);
+    expect('on screen a diagram too wide for the column scrolls', screen.some(({ overflow }) => overflow > 0), true);
+    await page.emulateMedia({ media: 'print' });
+    const paper = await diagrams();
+    expect('a printed diagram fits the paper', paper.map(({ overflow }) => overflow).join(), paper.map(() => 0).join());
+    await context.close();
+  }
+
   if (problems.length) fail();
 }
 
@@ -239,7 +264,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try {
     await checkReading(browser, `http://127.0.0.1:${server.address().port}`);
     await checkReadingInDev(browser);
-    console.log('check-reading: callouts, breadcrumbs, previous and next, tabs (keyboard, sync, nesting, links), no scripting, print and phone ok, built and under astro dev');
+    console.log('check-reading: callouts, breadcrumbs, previous and next, tabs (keyboard, sync, nesting, links), no scripting, print, printed diagrams and phone ok, built and under astro dev');
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

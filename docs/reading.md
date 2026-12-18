@@ -195,6 +195,8 @@ name.
 - code wraps instead of running off the paper, a wide table prints whole
   instead of scrolling inside its frame, its header row repeats on each page,
   and headings stay with the text after them;
+- a Mermaid diagram wider than the paper shrinks to fit it, even below the
+  three quarters of its size where it stops shrinking on screen;
 - a link to another site shows its address after the link text;
 - every tab panel shows, under its label.
 
@@ -205,7 +207,7 @@ To leave out more of a site's own markup, use Tailwind's `print:hidden`.
 `scripts/check-reading.mjs` tests all of this in Chromium against the built
 example: structure and ARIA, pointer, keyboard and focus, synced, independent
 and nested sets, links into hidden panels, no scripting, both themes, print,
-and a phone's width. It then runs the same
+printed diagrams on `/diagrams/`, and a phone's width. It then runs the same
 checks against `astro dev` on a free local port, because the development
 server marks up component HTML differently from a build. Run it on its own
 after a build:
