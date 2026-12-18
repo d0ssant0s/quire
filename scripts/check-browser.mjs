@@ -937,6 +937,60 @@ await standIn.fill(field, 'pag');
 await said(standIn, '2 results in Pages.');
 await standIn.close();
 
+// On a phone the built-in button shows only its icon, and is still named.
+{
+  const page = await browser.newPage({ viewport: { width: 375, height: 800 } });
+  await page.goto(`${base}/standin/`);
+  await page.waitForFunction(() => document.querySelector('[data-quire-search]') && !document.querySelector('astro-island[ssr]'));
+  expect('the phone search button hides its text', await page.locator('[data-quire-search] span').isVisible(), false);
+  expect('the phone search button is named', await page.getByRole('button', { name: 'Search', exact: true }).isVisible(), true);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  expect('the desktop search button keeps its name', await page.getByRole('button', { name: 'Search', exact: true }).isVisible(), true);
+  await page.close();
+}
+
+// Results stay tied to the query they answer. While a newer query waits out
+// the typing pause, the older results cannot be chosen; a dialog closed in
+// that pause asks the newer query when it opens again, and never shows the
+// older answer for it. The typing, Enter and Escape happen in one step so
+// they all land inside the pause.
+{
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await page.goto(`${base}/standin/`);
+  await page.waitForFunction(() => document.querySelector('[data-quire-search]') && !document.querySelector('astro-island[ssr]'));
+  await page.keyboard.press('Control+K');
+  await page.waitForSelector('[role=dialog]');
+  await page.fill(field, 'home');
+  await page.waitForSelector('[role=dialog] [role=option]');
+  const pause = await page.evaluate(async () => {
+    const input = document.querySelector('[role=dialog] input');
+    const started = performance.now();
+    input.value = 'tables';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise((done) => requestAnimationFrame(() => done()));
+    const shown = [...document.querySelectorAll('[role=dialog] [role=option]')].map((option) => `${option.textContent.trim()}:${option.getAttribute('aria-disabled')}`).join('|');
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    await new Promise((done) => setTimeout(done));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    return { shown, elapsed: performance.now() - started };
+  });
+  if (pause.elapsed >= 150) problems.push(`the stale-results check took ${Math.round(pause.elapsed)}ms, longer than the typing pause it tests`);
+  expect('results of an older query cannot be chosen during the pause', pause.shown, 'HomeThe example page:true');
+  await page.waitForSelector('[role=dialog]', { state: 'detached' });
+  await page.waitForTimeout(300);
+  expect('Enter during the pause opens no older result', new URL(page.url()).pathname, '/standin/');
+  const queries = () => page.evaluate(() => window.quireStandIn?.calls.map((call) => call.query).join() ?? 'left the page');
+  expect('a dialog closed during the pause asks nothing', await queries(), 'home');
+  await page.keyboard.press('Control+K');
+  await page.waitForSelector('[role=dialog]');
+  expect('the reopened field keeps the newer query', await page.inputValue(field), 'tables');
+  await said(page, '2 results.');
+  expect('reopening asks the newer query', await queries(), 'home,tables');
+  expect('reopening shows the newer query\'s results', (await options(page)).join('|'), 'Reading stylesLists, code and tables on a page|TablesTables scroll in their frame');
+  expect('the newer results can be chosen', await page.getAttribute('[role=dialog] [role=option]', 'aria-disabled'), null);
+  await page.close();
+}
+
 // Search driven by the site: a wrapper component holds `v-model:open` and
 // `v-model:query`, and buttons outside the island open it, fill it and clear it.
 // The `/` key opens it unless the reader is typing, a query the site sets is

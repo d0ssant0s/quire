@@ -7,8 +7,11 @@
 // query cancels the one before it and drops its answer if it still arrives, so
 // a slow answer never replaces a faster, later one, nor brings results back
 // after the query is cleared. A query the site sets is asked at once, not after
-// the pause. Reka's dialog and listbox supply focus handling
-// and keyboard selection; the styles follow shadcn-vue's command dialog.
+// the pause. Results belong to the query and filter they answer: while a newer
+// one waits, they are dimmed and cannot be chosen, and a dialog closed before
+// the newer one was asked asks it when it opens. Reka's dialog and listbox
+// supply focus handling and keyboard selection; the styles follow shadcn-vue's
+// command dialog.
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, DialogTrigger, ListboxContent, ListboxFilter, ListboxItem, ListboxRoot } from 'reka-ui';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { SearchAnswer, SearchFilter, SearchResult, SearchSource } from '../types';
@@ -38,6 +41,9 @@ const props = withDefaults(
 
 type Shortcut = 'mod+k' | '/';
 const hints: Record<Shortcut, string> = { 'mod+k': 'Ctrl K', '/': '/' };
+const keys: Record<Shortcut, string> = { 'mod+k': 'Control+K Meta+K', '/': '/' };
+// The button's text hides on a phone, so it is named by `label`.
+const keyshortcuts = computed(() => props.shortcuts.map((key) => keys[key]).join(' ') || undefined);
 
 type State = 'idle' | 'loading' | 'results' | 'empty' | 'error';
 const open = defineModel<boolean>('open', { default: false });
@@ -48,6 +54,11 @@ const state = ref<State>('idle');
 const answered = ref<SearchResult[]>([]);
 const filters = ref<SearchFilter[]>([]);
 const total = ref(0);
+// The query and filter that `answered` answers.
+const answeredFor = ref<string>();
+const asking = () => `${filter.value}\n${query.value.trim()}`;
+// Results shown for another query or filter than the current one.
+const stale = computed(() => answered.value.length > 0 && answeredFor.value !== asking());
 const input = ref<{ $el: HTMLElement }>();
 // The request whose answer may still be used; cancelling clears it.
 let pending: AbortController | undefined;
@@ -117,17 +128,20 @@ async function search() {
   const request = new AbortController();
   pending = request;
   state.value = 'loading';
+  const asked = asking();
   try {
     const answer = read(await ask(query.value.trim(), filter.value || undefined, request.signal));
     // A newer query, a cleared one or a closed dialog has replaced this one,
     // whether or not the source took notice of the signal.
     if (pending !== request) return;
+    answeredFor.value = asked;
     answered.value = answer.results;
     filters.value = answer.filters;
     total.value = answer.total;
     state.value = results.value.length ? 'results' : 'empty';
   } catch {
     if (pending !== request) return;
+    answeredFor.value = asked;
     answered.value = [];
     state.value = 'error';
   }
@@ -145,6 +159,7 @@ watch(query, (value) => {
   cancel();
   // A closed dialog asks when it opens.
   if (!ready() || !open.value) {
+    answeredFor.value = undefined;
     answered.value = [];
     filters.value = [];
     state.value = 'idle';
@@ -162,13 +177,20 @@ function choose(name: string, event: MouseEvent) {
 watch(open, (isOpen) => {
   if (!isOpen) {
     cancel();
-    // Nothing is in flight now; the next opening asks again.
-    if (state.value === 'loading') state.value = 'idle';
+    // Nothing is in flight or waiting now, so the next opening asks again;
+    // results that answer an older query are not shown for the current one.
+    if (answeredFor.value !== asking()) {
+      answeredFor.value = undefined;
+      answered.value = [];
+      filters.value = [];
+      total.value = 0;
+      state.value = 'idle';
+    } else if (state.value === 'loading') state.value = 'idle';
   } else if (ready() && state.value === 'idle') search();
 });
 
 function go(url: unknown) {
-  if (typeof url === 'string' && url) location.assign(url);
+  if (typeof url === 'string' && url && !stale.value) location.assign(url);
 }
 
 const typing = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
@@ -218,6 +240,8 @@ const summary = computed(() => {
         <button
           type="button"
           data-quire-search
+          :aria-label="label"
+          :aria-keyshortcuts="keyshortcuts"
           class="flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-faint hover:border-line-strong"
         >
           <svg class="size-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3" /></svg>
@@ -260,11 +284,13 @@ const summary = computed(() => {
               <span class="text-muted tabular-nums">{{ entry.count }}</span>
             </button>
           </div>
-          <ListboxContent :aria-label="`${label} results`" class="max-h-[min(360px,60vh)] scroll-py-1 overflow-y-auto p-1" :class="{ 'opacity-60': state === 'loading' }">
+          <ListboxContent :aria-label="`${label} results`" class="max-h-[min(360px,60vh)] scroll-py-1 overflow-y-auto p-1" :class="{ 'opacity-60': state === 'loading' || stale }">
             <ListboxItem
               v-for="result in results"
               :key="result.url"
               :value="result.url"
+              :disabled="stale"
+              :aria-disabled="stale || undefined"
               class="flex cursor-pointer flex-col gap-0.5 rounded-lg px-2.5 py-2 text-sm outline-hidden select-none data-highlighted:bg-subtle"
             >
               <span class="font-medium">{{ result.title }}</span>
