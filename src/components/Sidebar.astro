@@ -3,6 +3,7 @@
 // the current page is marked and scrolled into view, and every group that
 // holds it starts open. Groups the reader opens or closes stay that way for
 // the rest of the browser session.
+import { resolve, shellLabels, type QuireLabels } from '../labels';
 import type { NavItem } from '../types';
 import Eyebrow from './Eyebrow.astro';
 import NavIcon from './NavIcon.astro';
@@ -12,7 +13,7 @@ interface Props {
   items: NavItem[];
   /** The current page's href, as the items write it. */
   current?: string;
-  /** The navigation's name, shown above it and read by screen readers. */
+  /** The navigation's name, shown above it and read by screen readers; defaults to `labels.shell.sections`, then "Sections". */
   label?: string;
   /** An icon before the label, as `NavItem.icon` describes. */
   icon?: string;
@@ -20,8 +21,10 @@ interface Props {
   storage?: string;
   /** Show the label above the navigation; `false` leaves it to screen readers, as for a tree of the whole site under the site's name. */
   heading?: boolean;
+  /** The site's text, as docs/localization.md describes. */
+  labels?: QuireLabels;
 }
-const { items, current, label = 'Sections', icon, storage = 'quire', heading = true } = Astro.props;
+const { items, current, label = resolve(shellLabels, Astro.props.labels?.shell).sections, icon, storage = 'quire', heading = true } = Astro.props;
 ---
 
 <nav data-quire-nav data-quire-storage={storage} class="px-[12px] pt-[12px] pb-8" aria-label={label}>

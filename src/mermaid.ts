@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import type { AstroIntegration } from 'astro';
 import { parseMermaid, renderMermaidSVG } from 'beautiful-mermaid';
+import { diagramLabels, resolve, type DiagramLabels, type QuireLabels } from './labels.ts';
 
 export interface MermaidOptions {
   /**
@@ -15,6 +16,12 @@ export interface MermaidOptions {
    * script that loads mermaid.js only where such a block is. Default false.
    */
   browser?: boolean;
+  /**
+   * The site's text for the diagrams' source disclosure and their names and
+   * descriptions, as docs/localization.md describes. Only `labels.diagram` is
+   * read.
+   */
+  labels?: QuireLabels;
 }
 
 /** The few mdast fields the unified (remark) plugin reads and writes. */
@@ -28,8 +35,8 @@ interface MdastParent {
 
 /** The diagram kinds drawn; any other Mermaid block stays a code block. */
 const kinds = [
-  { pattern: /^(?:flowchart|graph)\b/, kind: 'flowchart', name: 'Flowchart' },
-  { pattern: /^stateDiagram(?:-v2)?\b/, kind: 'state', name: 'State diagram' },
+  { pattern: /^(?:flowchart|graph)\b/, kind: 'flowchart' },
+  { pattern: /^stateDiagram(?:-v2)?\b/, kind: 'state' },
 ] as const;
 
 /** What the renderer writes, and nothing more is let through. */
@@ -73,12 +80,12 @@ function accessibility(source: string) {
 }
 
 /** The connections, in the source's order, as a sentence a screen reader can read. */
-function describe(body: string): string {
+function describe(body: string, text: DiagramLabels): string {
   const graph = parseMermaid(body);
   const name = (id: string) => {
     const node = graph.nodes.get(id);
-    if (node?.shape === 'state-start') return 'start';
-    if (node?.shape === 'state-end') return 'end';
+    if (node?.shape === 'state-start') return text.start;
+    if (node?.shape === 'state-end') return text.end;
     const group = (function find(list: typeof graph.subgraphs): string | undefined {
       for (const entry of list) {
         if (entry.id === id) return entry.label;
@@ -147,46 +154,42 @@ export function renderMermaidFigure(source: string, index = 0, options: MermaidO
   const first = body.split('\n').map((line) => line.trim()).find((line) => line && !line.startsWith('%%')) ?? '';
   const found = kinds.find((entry) => entry.pattern.test(first));
   if (!found) return undefined;
+  const labels = resolve(diagramLabels, options.labels?.diagram);
+  const { name } = mermaidKind(body, options);
   const id = `quire-mermaid-${createHash('sha256').update(source).digest('hex').slice(0, 8)}-${index}`;
   let drawn: ReturnType<typeof clean>;
   let summary: string;
   try {
     drawn = clean(renderMermaidSVG(body, { transparent: true, padding: 16 }), id);
-    summary = description ?? describe(body);
+    summary = description ?? describe(body, labels);
   } catch {
     return undefined;
   }
   if (!drawn) return undefined;
   const svg = drawn.svg.replace(
     /^<svg([^>]*)>/,
-    `<svg$1 role="img" aria-labelledby="${id}-title" aria-describedby="${id}-desc" style="--diagram-width:${drawn.width}px"><title id="${id}-title">${escape(title ?? found.name)}</title><desc id="${id}-desc">${escape(summary)}</desc>`,
+    `<svg$1 role="img" aria-labelledby="${id}-title" aria-describedby="${id}-desc" style="--diagram-width:${drawn.width}px"><title id="${id}-title">${escape(title ?? name)}</title><desc id="${id}-desc">${escape(summary)}</desc>`,
   );
   const text =
     options.source === false
       ? ''
-      : `<details class="quire-diagram-source" data-pagefind-ignore><summary>Mermaid source</summary><pre><code>${escape(source.replace(/\n+$/, ''))}</code></pre></details>`;
+      : `<details class="quire-diagram-source" data-pagefind-ignore><summary>${escape(labels.source)}</summary><pre><code>${escape(source.replace(/\n+$/, ''))}</code></pre></details>`;
   // One line: the figure is spliced into Markdown as raw HTML, which a blank line would end.
   return `<figure class="quire-diagram" data-quire-diagram="${found.kind}">${svg.replace(/\n\s*/g, '')}${text}</figure>`;
 }
 
-/** What the browser names a diagram quire leaves to mermaid.js, by its first word. */
-const names: Record<string, string> = {
-  sequenceDiagram: 'Sequence diagram', classDiagram: 'Class diagram', erDiagram: 'Entity relationship diagram',
-  gantt: 'Gantt chart', pie: 'Pie chart', journey: 'User journey', gitGraph: 'Git graph', mindmap: 'Mind map',
-  timeline: 'Timeline', quadrantChart: 'Quadrant chart', xychart: 'XY chart', sankey: 'Sankey diagram',
-  block: 'Block diagram', packet: 'Packet diagram', architecture: 'Architecture diagram', kanban: 'Kanban board',
-  requirementDiagram: 'Requirement diagram', radar: 'Radar chart', treemap: 'Treemap', flowchart: 'Flowchart',
-  graph: 'Flowchart', stateDiagram: 'State diagram', C4Context: 'C4 diagram', C4Container: 'C4 diagram',
-  C4Component: 'C4 diagram', C4Dynamic: 'C4 diagram', C4Deployment: 'C4 diagram',
-};
-
-/** The kind of a Mermaid block, from its first word, and what to call it. */
-export function mermaidKind(source: string): { kind: string; name: string } {
+/**
+ * The kind of a Mermaid block, from its first word, and what to call it: the
+ * name `labels.diagram.names` gives that word, or the English one.
+ */
+export function mermaidKind(source: string, options: MermaidOptions = {}): { kind: string; name: string } {
   const body = source.replace(/^\s*---\n[\s\S]*?\n---\s*\n/, '');
   const first = body.split('\n').map((line) => line.trim()).find((line) => line && !line.startsWith('%%')) ?? '';
   const word = first.match(/^[A-Za-z0-9]+/)?.[0] ?? '';
   const key = word.replace(/-?(?:beta|v2)$/, '');
-  return { kind: /^[A-Za-z0-9]+$/.test(key) ? key : 'diagram', name: names[key] ?? 'Diagram' };
+  const text = resolve(diagramLabels, options.labels?.diagram);
+  const known = Object.hasOwn(text.names, key) ? text.names[key] : undefined;
+  return { kind: /^[A-Za-z0-9]+$/.test(key) ? key : 'diagram', name: known ?? text.diagram };
 }
 
 /**
@@ -195,8 +198,11 @@ export function mermaidKind(source: string): { kind: string; name: string } {
  * build writes, which is also what a reader without script sees.
  */
 export function pendingTags(source: string, options: MermaidOptions = {}): [string, string] {
-  const { kind, name } = mermaidKind(source);
-  const shown = options.source === false ? ' data-quire-source-shown="false"' : '';
+  const { kind, name } = mermaidKind(source, options);
+  // The browser writes the English summary unless told otherwise.
+  const label = resolve(diagramLabels, options.labels?.diagram).source;
+  const shown =
+    options.source === false ? ' data-quire-source-shown="false"' : label !== diagramLabels.source ? ` data-quire-source-label="${escape(label)}"` : '';
   return [`<div class="quire-diagram-pending" data-quire-mermaid="${kind}" data-quire-name="${escape(name)}"${shown}>`, '</div>'];
 }
 
