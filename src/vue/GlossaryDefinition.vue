@@ -9,6 +9,7 @@
 // definition never pushes Close out of reach.
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { computed, ref } from 'vue';
+import { glossaryLabels, resolve, type QuireLabels } from '../labels';
 import type { GlossaryEntry } from '../types';
 
 const props = defineProps<{
@@ -18,7 +19,11 @@ const props = defineProps<{
   url: string;
   /** The element to focus when the dialog closes, if it is not the one that had focus when it opened. */
   trigger?: HTMLElement | null;
+  /** The site's text for the dialog, as docs/localization.md describes. */
+  labels?: QuireLabels;
 }>();
+
+const text = computed(() => resolve(glossaryLabels, props.labels?.glossary));
 
 const emit = defineEmits<{ close: [] }>();
 
@@ -58,23 +63,23 @@ function update(open: boolean) {
       >
         <header class="flex flex-none items-start justify-between gap-4 border-b border-line px-5 pt-4 pb-3">
           <div>
-            <p class="m-0 text-xs tracking-wide text-muted uppercase">Glossary</p>
+            <p class="m-0 text-xs tracking-wide text-muted uppercase">{{ text.glossary }}</p>
             <DialogTitle class="mt-1 text-xl leading-snug font-semibold [overflow-wrap:anywhere]" data-quire-glossary-term>{{ entry.term }}</DialogTitle>
           </div>
           <button
             ref="closeButton"
             type="button"
-            aria-label="Close definition"
+            :aria-label="text.closeLabel"
             class="flex-none cursor-pointer rounded-md border border-line bg-subtle px-2.5 py-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             @click="emit('close')"
           >
-            Close
+            {{ text.close }}
           </button>
         </header>
         <div class="min-h-0 flex-auto overflow-auto px-5 pt-3.5 pb-4" data-quire-glossary-body>
           <DialogDescription as="div" class="mb-3 [overflow-wrap:anywhere] [&_code]:font-mono [&_code]:text-[0.9em]" data-quire-glossary-definition v-html="entry.definition" />
           <p v-if="entry.avoid" class="mb-3 text-sm text-muted [overflow-wrap:anywhere]" data-quire-glossary-avoid>
-            <span class="font-semibold">Avoid:</span> <span v-html="entry.avoid" />
+            <span class="font-semibold">{{ text.avoid }}</span> <span v-html="entry.avoid" />
           </p>
           <p class="m-0 text-sm">
             <a
@@ -84,7 +89,7 @@ function update(open: boolean) {
               :target="external ? '_blank' : undefined"
               :rel="external ? 'noopener noreferrer' : undefined"
             >
-              Read the full glossary
+              {{ text.more }}
             </a>
           </p>
         </div>

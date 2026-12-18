@@ -8,6 +8,7 @@
 // mark the site's name `data-quire-brand` there, and Page hides it while the
 // sidebar shows the same name above its navigation. The header draws no
 // bottom edge: the page beneath it has the same background.
+import { resolve, say, shellLabels, type QuireLabels } from '../labels';
 import IconButton from './IconButton.astro';
 import SkipLink from './SkipLink.astro';
 import ThemeSwitch from './ThemeSwitch.astro';
@@ -18,18 +19,22 @@ interface Props {
   /** Prefix of the localStorage keys; must match ThemeScript's. */
   storage?: string;
   class?: string;
-  /** The skip link's text; `false` leaves the link out. */
+  /** The skip link's text, by default `labels.shell.skip`; `false` leaves the link out. */
   skip?: string | false;
   /** The id of <main> the skip link leads to; match Page's `main.id`. */
   skipTo?: string;
+  /** The site's text for the header's controls, as docs/localization.md describes. */
+  labels?: QuireLabels;
 }
-const { menu = false, storage = 'quire', class: className, skip = 'Skip to content', skipTo = 'quire-main' } = Astro.props;
+const { menu = false, storage = 'quire', class: className, skip, skipTo = 'quire-main', labels } = Astro.props;
+const text = resolve(shellLabels, labels?.shell);
+const skipText = skip ?? text.skip;
 ---
 
-{skip && <SkipLink text={skip} target={skipTo} />}
+{skipText && <SkipLink text={skipText} target={skipTo} />}
 <header class:list={['sticky top-0 z-30 flex h-(--quire-header) items-center gap-3 bg-bg px-4', className]}>
   {menu && (
-    <IconButton data-quire-menu data-quire-storage={storage} aria-controls="quire-sidebar" aria-expanded="false" aria-label="Navigation" aria-keyshortcuts="Control+B Meta+B">
+    <IconButton data-quire-menu data-quire-storage={storage} aria-controls="quire-sidebar" aria-expanded="false" aria-label={text.menu} data-quire-title={say(text.menuTitle, { shortcut: 'Ctrl+B' })} data-quire-title-mac={say(text.menuTitle, { shortcut: '⌘B' })} aria-keyshortcuts="Control+B Meta+B">
       {/* A phone slides the sidebar over the page; a desktop shows a panel that closes or opens. */}
       <svg class="size-4 lg:hidden" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h11" /></svg>
       <svg data-quire-menu-icon="close" class="hidden size-4 lg:block lg:sidebar-collapsed:hidden" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="2" /><path d="M6 2.5v11M11 6 9 8l2 2" /></svg>
@@ -39,7 +44,7 @@ const { menu = false, storage = 'quire', class: className, skip = 'Skip to conte
   <slot />
   <span class="flex-1"></span>
   <slot name="end" />
-  <ThemeSwitch storage={storage} />
+  <ThemeSwitch storage={storage} labels={labels} />
 </header>
 
 <script>
@@ -82,7 +87,7 @@ const { menu = false, storage = 'quire', class: className, skip = 'Skip to conte
 
   // Ctrl+B, or Cmd+B on a Mac, presses the menu button, except while typing.
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
-  for (const button of buttons) button.title = `Toggle navigation (${mac ? '⌘B' : 'Ctrl+B'})`;
+  for (const button of buttons) button.title = (mac ? button.dataset.quireTitleMac : button.dataset.quireTitle) ?? '';
   addEventListener('keydown', (event) => {
     if (!buttons.length || event.key.toLowerCase() !== 'b' || !(mac ? event.metaKey : event.ctrlKey) || event.altKey || event.shiftKey) return;
     if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]')) return;

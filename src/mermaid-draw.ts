@@ -143,7 +143,7 @@ async function draw(mermaid: Mermaid, block: HTMLElement) {
       const details = document.createElement('details');
       details.className = 'quire-diagram-source';
       const summary = document.createElement('summary');
-      summary.textContent = 'Mermaid source';
+      summary.textContent = block.dataset.quireSourceLabel || 'Mermaid source';
       details.append(summary, code);
       figure.append(details);
     }

@@ -1,0 +1,160 @@
+---
+// The shell, article, search, glossary and diagram components in German: one
+// `labels` object, passed to each component, replaces their built-in text.
+// See docs/localization.md.
+import { Code } from 'astro:components';
+import type { MarkdownHeading } from 'astro';
+import type { NavItem, QuireLabels } from '@d0ssant0s/quire';
+import ArticleControls from '@d0ssant0s/quire/components/ArticleControls.astro';
+import Contents from '@d0ssant0s/quire/components/Contents.astro';
+import Header from '@d0ssant0s/quire/components/Header.astro';
+import NarrowContents from '@d0ssant0s/quire/components/NarrowContents.astro';
+import Page from '@d0ssant0s/quire/components/Page.astro';
+import Sidebar from '@d0ssant0s/quire/components/Sidebar.astro';
+import ThemeScript from '@d0ssant0s/quire/components/ThemeScript.astro';
+import { pendingTags, renderMermaidFigure } from '@d0ssant0s/quire/mermaid';
+import GlossaryFilter from '@d0ssant0s/quire/vue/GlossaryFilter.vue';
+import Search from '@d0ssant0s/quire/vue/Search.vue';
+import LocalizedDefinition from '../components/LocalizedDefinition.vue';
+import '../styles/site.css';
+
+const de = {
+  locale: 'de',
+  shell: {
+    skip: 'Zum Inhalt springen',
+    menu: 'Seitennavigation',
+    menuTitle: 'Navigation ein- oder ausblenden ({shortcut})',
+    resize: 'Breite der Navigation ändern',
+    sections: 'Abschnitte',
+    theme: 'Farbschema',
+    themeState: 'Farbschema: {current}. Wechseln zu {next}',
+    system: 'System',
+    light: 'hell',
+    dark: 'dunkel',
+  },
+  contents: { label: 'Auf dieser Seite', branch: 'Inhalt von {heading}' },
+  article: {
+    copyLink: 'Link zum Abschnitt kopieren: {heading}',
+    copyLinkUntitled: 'Link zu diesem Abschnitt kopieren',
+    copyCode: '{language}-Code kopieren',
+    copyCodeUntitled: 'Code kopieren',
+    copied: 'Kopiert',
+    copyFailed: 'Kopieren fehlgeschlagen',
+    linkCopied: 'Link zum Abschnitt {heading} kopiert.',
+    linkBlocked: 'Kopieren wurde blockiert. Die Adresszeile enthält jetzt den Link zum Abschnitt {heading}.',
+    codeCopied: 'Code kopiert.',
+    codeBlocked: 'Kopieren wurde blockiert. Der Code ist markiert: Kopieren Sie ihn mit Ihrem Tastenkürzel.',
+  },
+  search: {
+    label: 'Suche',
+    placeholder: 'Dokumentation durchsuchen',
+    instructions: 'Tippen Sie, um zu suchen; wählen Sie mit den Pfeiltasten ein Ergebnis und öffnen Sie es mit der Eingabetaste.',
+    shortcutHint: 'Strg K',
+    results: '{label}: Ergebnisse',
+    filters: 'Ergebnisse filtern',
+    all: 'Alle',
+    idle: 'Geben Sie mindestens {min} Zeichen ein.',
+    loading: 'Suche läuft …',
+    count: { one: '{count} Ergebnis', other: '{count} Ergebnisse' },
+    partial: '{count} von {total} Ergebnissen',
+    found: '{results}.',
+    foundIn: '{results} in {filter}.',
+    empty: 'Keine Ergebnisse für „{query}“.',
+    emptyIn: 'Keine Ergebnisse für „{query}“ in {filter}.',
+    error: 'Die Suche ist nicht verfügbar.',
+    retry: 'Erneut versuchen',
+  },
+  glossary: {
+    label: 'Begriffe filtern',
+    placeholder: 'Namen und Definitionen durchsuchen',
+    glossary: 'Glossar',
+    clear: 'Leeren',
+    expand: 'Alle aufklappen',
+    collapse: 'Alle zuklappen',
+    terms: { one: '{count} Begriff', other: '{count} Begriffe' },
+    matching: { one: '{count} von {total} Begriffen passt', other: '{count} von {total} Begriffen passen' },
+    none: 'Kein Begriff passt zu „{query}“',
+    hint: 'Versuchen Sie weniger Wörter, oder {clear}, um alle Begriffe zu sehen.',
+    clearFilter: 'leeren Sie den Filter',
+    close: 'Schließen',
+    closeLabel: 'Definition schließen',
+    avoid: 'Vermeiden:',
+    more: 'Zum vollständigen Glossar',
+  },
+  diagram: {
+    source: 'Mermaid-Quelltext',
+    diagram: 'Diagramm',
+    start: 'Start',
+    end: 'Ende',
+    names: { flowchart: 'Flussdiagramm', stateDiagram: 'Zustandsdiagramm', pie: 'Kreisdiagramm' },
+  },
+} satisfies QuireLabels;
+
+const sections: NavItem[] = [
+  { label: 'Startseite', href: '/' },
+  { label: 'Lesen', items: [{ label: 'Übersetzt', href: '/localized/' }, { label: 'Anleitung', href: '/guide/' }] },
+];
+const headings: MarkdownHeading[] = [
+  { depth: 2, slug: 'installieren', text: 'Installieren' },
+  { depth: 3, slug: 'voraussetzungen', text: 'Voraussetzungen' },
+  { depth: 2, slug: 'diagramme', text: 'Diagramme' },
+  { depth: 2, slug: 'glossar', text: 'Glossar' },
+];
+
+// Diagrams: drawn here at build time with the page's labels, and one left to
+// the browser, which names it from the labels written into its tags.
+const options = { labels: de };
+const flow = renderMermaidFigure('flowchart LR\n  a[Schreiben] --> b[Prüfen]\n  b --> c[Veröffentlichen]', 0, options);
+const state = renderMermaidFigure('stateDiagram-v2\n  [*] --> Entwurf\n  Entwurf --> Veröffentlicht\n  Veröffentlicht --> [*]', 1, options);
+const pie = 'pie\n  "Fertig" : 3\n  "Offen" : 1';
+const [open, close] = pendingTags(pie, options);
+const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+---
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Übersetzt · quire example</title>
+    <ThemeScript />
+  </head>
+  <body class="min-h-screen bg-bg text-fg">
+    <Page labels={de}>
+      <Header slot="header" menu labels={de}>
+        <a href="/" data-quire-brand class="flex items-center font-semibold">quire example</a>
+        <Search slot="end" client:idle endpoint="/api/search" labels={de} />
+      </Header>
+      <a slot="brand" href="/" class="font-semibold">quire example</a>
+      {/* An explicit label still wins over the labels object. */}
+      <Sidebar slot="sidebar" items={sections} current="/localized/" label="Handbuch" labels={de} />
+      <h1 class="text-[30px] font-semibold">Übersetzt</h1>
+      <NarrowContents headings={headings} class="mt-5" labels={de} />
+      <article class="quire-prose mt-7" data-localized-article>
+        <h2 id="installieren">Installieren</h2>
+        <p>Jede Beschriftung der Komponenten kommt aus einem Objekt.</p>
+        <h3 id="voraussetzungen">Voraussetzungen</h3>
+        <Code code="npm install" lang="bash" themes={{ light: 'github-light', dark: 'github-dark' }} />
+        <h2 id="diagramme">Diagramme</h2>
+        <Fragment set:html={flow} />
+        <Fragment set:html={state} />
+        <Fragment set:html={`${open}<pre class="astro-code" data-language="mermaid"><code>${escape(pie)}</code></pre>${close}`} />
+      </article>
+      <h2 id="glossar" class="mt-10 text-xl font-semibold">Glossar</h2>
+      <LocalizedDefinition client:load labels={de} />
+      <GlossaryFilter client:load labels={de} />
+      <article class="quire-prose" data-quire-glossary>
+        <h2 id="kern">Kern</h2>
+        <h3 id="begriff-alpha">Alpha</h3>
+        <p>Der erste Begriff.</p>
+        <h3 id="begriff-beta">Beta</h3>
+        <p>Der zweite Begriff.</p>
+        <h2 id="weitere">Weitere</h2>
+        <h3 id="begriff-gamma">Gamma</h3>
+        <p>Ein Begriff in einem anderen Abschnitt.</p>
+        <h3 id="begriff-delta">Delta</h3>
+        <p>Der letzte.</p>
+      </article>
+      <Contents slot="rail" headings={headings} tree labels={de} />
+    </Page>
+    <ArticleControls selector="[data-localized-article]" labels={de} />
+  </body>
+</html>

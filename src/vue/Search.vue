@@ -7,10 +7,14 @@
 // query cancels the one before it and drops its answer if it still arrives, so
 // a slow answer never replaces a faster, later one, nor brings results back
 // after the query is cleared. A query the site sets is asked at once, not after
-// the pause. Reka's dialog and listbox supply focus handling
-// and keyboard selection; the styles follow shadcn-vue's command dialog.
+// the pause. Results belong to the query and filter they answer: while a newer
+// one waits, they are dimmed and cannot be chosen, and a dialog closed before
+// the newer one was asked asks it when it opens. Reka's dialog and listbox
+// supply focus handling and keyboard selection; the styles follow shadcn-vue's
+// command dialog.
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, DialogTrigger, ListboxContent, ListboxFilter, ListboxItem, ListboxRoot } from 'reka-ui';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { formatNumber, resolve, say, searchLabels, type QuireLabels } from '../labels';
 import type { SearchAnswer, SearchFilter, SearchResult, SearchSource } from '../types';
 
 const props = withDefaults(
@@ -22,6 +26,7 @@ const props = withDefaults(
      * island boundary, so pass it from the site's own Vue component.
      */
     source?: SearchSource;
+    /** The button's text and the dialog's name; defaults to `labels.search.label`, then "Search". */
     label?: string;
     placeholder?: string;
     /** Characters a query needs before it is asked. */
@@ -32,12 +37,22 @@ const props = withDefaults(
     shortcuts?: Shortcut[];
     /** Whether to show the built-in button; a site with its own buttons hides it. */
     trigger?: boolean;
+    /** The site's text for the dialog, as docs/localization.md describes. */
+    labels?: QuireLabels;
   }>(),
-  { label: 'Search', placeholder: 'Search the documentation', minLength: 2, delay: 150, shortcuts: () => ['mod+k'], trigger: true },
+  { minLength: 2, delay: 150, shortcuts: () => ['mod+k'], trigger: true },
 );
 
+const words = computed(() => resolve(searchLabels, props.labels?.search));
+const lang = computed(() => props.labels?.locale);
+const name = computed(() => props.label ?? words.value.label);
+const prompt = computed(() => props.placeholder ?? words.value.placeholder);
+
 type Shortcut = 'mod+k' | '/';
-const hints: Record<Shortcut, string> = { 'mod+k': 'Ctrl K', '/': '/' };
+const hints = computed<Record<Shortcut, string>>(() => ({ 'mod+k': words.value.shortcutHint, '/': '/' }));
+const keys: Record<Shortcut, string> = { 'mod+k': 'Control+K Meta+K', '/': '/' };
+// The button's text hides on a phone, so it is named by `label`.
+const keyshortcuts = computed(() => props.shortcuts.map((key) => keys[key]).join(' ') || undefined);
 
 type State = 'idle' | 'loading' | 'results' | 'empty' | 'error';
 const open = defineModel<boolean>('open', { default: false });
@@ -48,6 +63,11 @@ const state = ref<State>('idle');
 const answered = ref<SearchResult[]>([]);
 const filters = ref<SearchFilter[]>([]);
 const total = ref(0);
+// The query and filter that `answered` answers.
+const answeredFor = ref<string>();
+const asking = () => `${filter.value}\n${query.value.trim()}`;
+// Results shown for another query or filter than the current one.
+const stale = computed(() => answered.value.length > 0 && answeredFor.value !== asking());
 const input = ref<{ $el: HTMLElement }>();
 // The request whose answer may still be used; cancelling clears it.
 let pending: AbortController | undefined;
@@ -117,17 +137,20 @@ async function search() {
   const request = new AbortController();
   pending = request;
   state.value = 'loading';
+  const asked = asking();
   try {
     const answer = read(await ask(query.value.trim(), filter.value || undefined, request.signal));
     // A newer query, a cleared one or a closed dialog has replaced this one,
     // whether or not the source took notice of the signal.
     if (pending !== request) return;
+    answeredFor.value = asked;
     answered.value = answer.results;
     filters.value = answer.filters;
     total.value = answer.total;
     state.value = results.value.length ? 'results' : 'empty';
   } catch {
     if (pending !== request) return;
+    answeredFor.value = asked;
     answered.value = [];
     state.value = 'error';
   }
@@ -145,6 +168,7 @@ watch(query, (value) => {
   cancel();
   // A closed dialog asks when it opens.
   if (!ready() || !open.value) {
+    answeredFor.value = undefined;
     answered.value = [];
     filters.value = [];
     state.value = 'idle';
@@ -162,13 +186,20 @@ function choose(name: string, event: MouseEvent) {
 watch(open, (isOpen) => {
   if (!isOpen) {
     cancel();
-    // Nothing is in flight now; the next opening asks again.
-    if (state.value === 'loading') state.value = 'idle';
+    // Nothing is in flight or waiting now, so the next opening asks again;
+    // results that answer an older query are not shown for the current one.
+    if (answeredFor.value !== asking()) {
+      answeredFor.value = undefined;
+      answered.value = [];
+      filters.value = [];
+      total.value = 0;
+      state.value = 'idle';
+    } else if (state.value === 'loading') state.value = 'idle';
   } else if (ready() && state.value === 'idle') search();
 });
 
 function go(url: unknown) {
-  if (typeof url === 'string' && url) location.assign(url);
+  if (typeof url === 'string' && url && !stale.value) location.assign(url);
 }
 
 const typing = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
@@ -196,17 +227,18 @@ const held = computed(() => (filter.value ? filters.value.find((entry) => entry.
 const countText = computed(() => {
   const count = results.value.length;
   const all = held.value ?? count;
-  if (all > count) return `${count} of ${all} results`;
-  return `${count} ${count === 1 ? 'result' : 'results'}`;
+  if (all > count) return say(words.value.partial, { count, total: all }, lang.value, all);
+  return say(words.value.count, { count }, lang.value);
 });
 
 /** What a screen reader hears about the results; it is the visible text when there are none. */
 const summary = computed(() => {
-  const where = filter.value ? ` in ${filter.value}` : '';
-  if (state.value === 'idle') return `Type at least ${props.minLength} characters.`;
-  if (state.value === 'loading') return 'Searching…';
-  if (state.value === 'empty') return `No results for “${query.value.trim()}”${where}.`;
-  if (state.value === 'results') return `${countText.value}${where}.`;
+  const values = { query: query.value.trim(), filter: filter.value, results: countText.value };
+  const labels = words.value;
+  if (state.value === 'idle') return say(labels.idle, { min: props.minLength }, lang.value, props.minLength);
+  if (state.value === 'loading') return labels.loading;
+  if (state.value === 'empty') return say(filter.value ? labels.emptyIn : labels.empty, values, lang.value);
+  if (state.value === 'results') return say(filter.value ? labels.foundIn : labels.found, values, lang.value);
   return '';
 });
 </script>
@@ -218,10 +250,12 @@ const summary = computed(() => {
         <button
           type="button"
           data-quire-search
+          :aria-label="name"
+          :aria-keyshortcuts="keyshortcuts"
           class="flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-faint hover:border-line-strong"
         >
           <svg class="size-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3" /></svg>
-          <span class="hidden sm:inline">{{ label }}</span>
+          <span class="hidden sm:inline">{{ name }}</span>
           <kbd v-if="shortcuts.length" class="hidden rounded-[5px] border border-line bg-subtle px-1.5 font-mono text-[11px] text-muted sm:inline">{{ hints[shortcuts[0]] }}</kbd>
         </button>
       </slot>
@@ -231,8 +265,8 @@ const summary = computed(() => {
       <DialogContent
         class="fixed top-[12vh] left-1/2 z-50 w-[min(640px,calc(100%-2rem))] -translate-x-1/2 overflow-hidden rounded-card border border-line-strong bg-surface text-fg shadow-xl"
       >
-        <DialogTitle class="sr-only">{{ label }}</DialogTitle>
-        <DialogDescription class="sr-only">Type to search; use the arrow keys to choose a result and Enter to open it.</DialogDescription>
+        <DialogTitle class="sr-only">{{ name }}</DialogTitle>
+        <DialogDescription class="sr-only">{{ words.instructions }}</DialogDescription>
         <ListboxRoot highlight-on-hover @update:model-value="go">
           <div class="flex h-11 items-center gap-2 border-b border-line px-3">
             <svg class="size-4 shrink-0 text-muted" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3" /></svg>
@@ -240,14 +274,14 @@ const summary = computed(() => {
               ref="input"
               :model-value="query"
               auto-focus
-              :aria-label="label"
-              :placeholder="placeholder"
+              :aria-label="name"
+              :placeholder="prompt"
               :aria-busy="state === 'loading'"
               class="h-full w-full bg-transparent text-sm outline-hidden placeholder:text-faint"
               @update:model-value="type"
             />
           </div>
-          <div v-if="choices.length > 1 || filter" role="group" aria-label="Filter results" data-quire-search-filters class="flex flex-wrap gap-1.5 border-b border-line px-3 py-2">
+          <div v-if="choices.length > 1 || filter" role="group" :aria-label="words.filters" data-quire-search-filters class="flex flex-wrap gap-1.5 border-b border-line px-3 py-2">
             <button
               v-for="entry in [{ name: '', count: total }, ...choices]"
               :key="entry.name"
@@ -256,15 +290,17 @@ const summary = computed(() => {
               class="flex cursor-pointer items-center gap-1.5 rounded-full border border-line px-2.5 py-0.5 text-xs hover:bg-subtle aria-pressed:border-accent aria-pressed:bg-accent-soft"
               @click="choose(entry.name, $event)"
             >
-              {{ entry.name || 'All' }}
-              <span class="text-muted tabular-nums">{{ entry.count }}</span>
+              {{ entry.name || words.all }}
+              <span class="text-muted tabular-nums">{{ formatNumber(entry.count, lang) }}</span>
             </button>
           </div>
-          <ListboxContent :aria-label="`${label} results`" class="max-h-[min(360px,60vh)] scroll-py-1 overflow-y-auto p-1" :class="{ 'opacity-60': state === 'loading' }">
+          <ListboxContent :aria-label="say(words.results, { label: name }, lang)" class="max-h-[min(360px,60vh)] scroll-py-1 overflow-y-auto p-1" :class="{ 'opacity-60': state === 'loading' || stale }">
             <ListboxItem
               v-for="result in results"
               :key="result.url"
               :value="result.url"
+              :disabled="stale"
+              :aria-disabled="stale || undefined"
               class="flex cursor-pointer flex-col gap-0.5 rounded-lg px-2.5 py-2 text-sm outline-hidden select-none data-highlighted:bg-subtle"
             >
               <span class="font-medium">{{ result.title }}</span>
@@ -282,8 +318,8 @@ const summary = computed(() => {
           <p v-else-if="state !== 'error'" class="px-4 py-6 text-center text-sm text-muted">{{ summary }}</p>
         </div>
         <div v-if="state === 'error'" class="flex items-center justify-center gap-3 px-4 py-6 text-sm" role="alert">
-          <span class="text-danger">Search is unavailable.</span>
-          <button type="button" class="cursor-pointer rounded-md border border-line px-2 py-0.5 hover:bg-subtle" @click="search">Retry</button>
+          <span class="text-danger">{{ words.error }}</span>
+          <button type="button" class="cursor-pointer rounded-md border border-line px-2 py-0.5 hover:bg-subtle" @click="search">{{ words.retry }}</button>
         </div>
       </DialogContent>
     </DialogPortal>

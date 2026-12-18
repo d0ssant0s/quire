@@ -4,7 +4,7 @@
 // reduced motion, the scrollbars that show only when wanted, the search: against a stand-in endpoint, a stand-in source
 // function and the example's own Pagefind index, the glossary filter and
 // definition dialog, and the Mermaid diagrams drawn at build time and in the
-// browser.
+// browser, and all of them with a site's localized labels.
 //
 // CHROMIUM names a Chromium binary to use; without it Playwright uses its own,
 // which `npx playwright install chromium` downloads.
@@ -937,6 +937,60 @@ await standIn.fill(field, 'pag');
 await said(standIn, '2 results in Pages.');
 await standIn.close();
 
+// On a phone the built-in button shows only its icon, and is still named.
+{
+  const page = await browser.newPage({ viewport: { width: 375, height: 800 } });
+  await page.goto(`${base}/standin/`);
+  await page.waitForFunction(() => document.querySelector('[data-quire-search]') && !document.querySelector('astro-island[ssr]'));
+  expect('the phone search button hides its text', await page.locator('[data-quire-search] span').isVisible(), false);
+  expect('the phone search button is named', await page.getByRole('button', { name: 'Search', exact: true }).isVisible(), true);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  expect('the desktop search button keeps its name', await page.getByRole('button', { name: 'Search', exact: true }).isVisible(), true);
+  await page.close();
+}
+
+// Results stay tied to the query they answer. While a newer query waits out
+// the typing pause, the older results cannot be chosen; a dialog closed in
+// that pause asks the newer query when it opens again, and never shows the
+// older answer for it. The typing, Enter and Escape happen in one step so
+// they all land inside the pause.
+{
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await page.goto(`${base}/standin/`);
+  await page.waitForFunction(() => document.querySelector('[data-quire-search]') && !document.querySelector('astro-island[ssr]'));
+  await page.keyboard.press('Control+K');
+  await page.waitForSelector('[role=dialog]');
+  await page.fill(field, 'home');
+  await page.waitForSelector('[role=dialog] [role=option]');
+  const pause = await page.evaluate(async () => {
+    const input = document.querySelector('[role=dialog] input');
+    const started = performance.now();
+    input.value = 'tables';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise((done) => requestAnimationFrame(() => done()));
+    const shown = [...document.querySelectorAll('[role=dialog] [role=option]')].map((option) => `${option.textContent.trim()}:${option.getAttribute('aria-disabled')}`).join('|');
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    await new Promise((done) => setTimeout(done));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    return { shown, elapsed: performance.now() - started };
+  });
+  if (pause.elapsed >= 150) problems.push(`the stale-results check took ${Math.round(pause.elapsed)}ms, longer than the typing pause it tests`);
+  expect('results of an older query cannot be chosen during the pause', pause.shown, 'HomeThe example page:true');
+  await page.waitForSelector('[role=dialog]', { state: 'detached' });
+  await page.waitForTimeout(300);
+  expect('Enter during the pause opens no older result', new URL(page.url()).pathname, '/standin/');
+  const queries = () => page.evaluate(() => window.quireStandIn?.calls.map((call) => call.query).join() ?? 'left the page');
+  expect('a dialog closed during the pause asks nothing', await queries(), 'home');
+  await page.keyboard.press('Control+K');
+  await page.waitForSelector('[role=dialog]');
+  expect('the reopened field keeps the newer query', await page.inputValue(field), 'tables');
+  await said(page, '2 results.');
+  expect('reopening asks the newer query', await queries(), 'home,tables');
+  expect('reopening shows the newer query\'s results', (await options(page)).join('|'), 'Reading stylesLists, code and tables on a page|TablesTables scroll in their frame');
+  expect('the newer results can be chosen', await page.getAttribute('[role=dialog] [role=option]', 'aria-disabled'), null);
+  await page.close();
+}
+
 // Search driven by the site: a wrapper component holds `v-model:open` and
 // `v-model:query`, and buttons outside the island open it, fill it and clear it.
 // The `/` key opens it unless the reader is typing, a query the site sets is
@@ -1403,6 +1457,108 @@ for (const scheme of ['light', 'dark']) {
   await page.close();
 }
 
+// The localized page: one labels object gives the shell, the article, search,
+// the glossary and the diagrams German text and names, a label the site passes
+// as a prop still wins, and plural forms follow the locale.
+{
+  const context = await browser.newContext({ permissions: clipboardPermissions, viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(`${base}/localized/`);
+  await page.waitForFunction(() => document.querySelector('[data-quire-search]') && !document.querySelector('astro-island[ssr]'));
+  await page.waitForSelector('[data-quire-glossary-tools]');
+  await page.waitForSelector('.quire-copy-control');
+  const name = (selector, attribute = 'aria-label') => page.getAttribute(selector, attribute);
+  const text = (selector) => page.$eval(selector, (element) => element.textContent.replace(/\s+/g, ' ').trim());
+  const texts = (selector) => page.$$eval(selector, (elements) => elements.map((element) => element.textContent.replace(/\s+/g, ' ').trim()).join('|'));
+
+  expect('localized: the skip link', await text('[data-quire-skip]'), 'Zum Inhalt springen');
+  expect('localized: the menu button', await name('[data-quire-menu]'), 'Seitennavigation');
+  expect('localized: the menu tooltip', await name('[data-quire-menu]', 'title'), 'Navigation ein- oder ausblenden (Ctrl+B)');
+  expect('localized: the resize handle', await name('[data-quire-resize]'), 'Breite der Navigation ändern');
+  expect('localized: a label prop wins over the labels', `${await name('[data-quire-nav]')},${await text('[data-quire-nav] > p')}`, 'Handbuch,Handbuch');
+  expect('localized: the theme switch', await name('[data-quire-theme]'), 'Farbschema: System. Wechseln zu hell');
+  await page.click('[data-quire-theme]');
+  expect('localized: the theme switch after a choice', await name('[data-quire-theme]'), 'Farbschema: hell. Wechseln zu dunkel');
+  await page.click('[data-quire-theme]');
+  await page.click('[data-quire-theme]');
+  expect('localized: the contents rail', `${await name('[data-quire-contents]')},${await text('[data-quire-contents-panel]')}`, 'Auf dieser Seite,Auf dieser Seite');
+  expect('localized: a contents branch', await name('[data-quire-contents] [data-quire-branch] button[aria-controls]'), 'Inhalt von Installieren');
+  expect('localized: the narrow contents', `${await name('[data-quire-narrow-contents] nav')},${await text('[data-quire-narrow-contents] summary')}`, 'Auf dieser Seite,Auf dieser Seite');
+
+  // The copy controls name themselves, show their outcome and announce it.
+  const headingCopy = page.locator('h2#installieren .quire-copy-control');
+  const codeCopy = page.locator('.quire-code-frame:has(pre[data-language="bash"]) .quire-copy-control');
+  expect('localized: a heading copy button', await headingCopy.getAttribute('aria-label'), 'Link zum Abschnitt kopieren: Installieren');
+  expect('localized: a code copy button', await codeCopy.getAttribute('aria-label'), 'bash-Code kopieren');
+  await pressCopy(page, codeCopy);
+  expect('localized: a code copy is announced', await heard(page), 'Code kopiert.');
+  expect('localized: a code copy shows its outcome', await codeCopy.locator('[data-quire-copy-label]').textContent(), 'Kopiert');
+  await pressCopy(page, headingCopy);
+  expect('localized: a link copy is announced', await heard(page), 'Link zum Abschnitt Installieren kopiert.');
+
+  // Diagrams drawn at build time and in the browser take the page's names.
+  const described = (selector) => page.$eval(selector, (svg) => [svg.getAttribute('aria-labelledby'), svg.getAttribute('aria-describedby')].map((id) => document.getElementById(id)?.textContent).join(' / '));
+  expect('localized: a flowchart without a title is named by its kind', await described('figure[data-quire-diagram="flowchart"] svg'), 'Flussdiagramm / Schreiben → Prüfen; Prüfen → Veröffentlichen');
+  expect('localized: a state diagram is described with the start and end', await described('figure[data-quire-diagram="state"] svg'), 'Zustandsdiagramm / Start → Entwurf; Entwurf → Veröffentlicht; Veröffentlicht → Ende');
+  await page.waitForSelector(`${inBrowser} > svg`);
+  expect('localized: a diagram drawn in the browser is named by its kind', await name(`${inBrowser} > svg`), 'Kreisdiagramm');
+  expect('localized: every diagram source disclosure', await texts('figure.quire-diagram summary'), 'Mermaid-Quelltext|Mermaid-Quelltext|Mermaid-Quelltext');
+
+  // The glossary filter, with the locale's plural forms.
+  const tools = '[data-quire-glossary-tools]';
+  const termCount = () => text('[data-quire-glossary-count]');
+  expect('localized: the glossary region', await name(tools), 'Glossar');
+  expect('localized: the glossary field', `${await text(`${tools} label`)},${await name(`${tools} input`, 'placeholder')}`, 'Begriffe filtern,Namen und Definitionen durchsuchen');
+  expect('localized: the glossary buttons', await texts(`${tools} button`), 'Alle aufklappen|Alle zuklappen');
+  expect('localized: the glossary counts its terms', await termCount(), '4 Begriffe');
+  await page.fill(`${tools} input`, 'beta');
+  expect('localized: one match takes the singular', await termCount(), '1 von 4 Begriffen passt');
+  await page.fill(`${tools} input`, 'ta');
+  expect('localized: two matches take the plural', await termCount(), '2 von 4 Begriffen passen');
+  expect('localized: the clear button', await text('[data-quire-glossary-clear]'), 'Leeren');
+  await page.fill(`${tools} input`, 'zzz');
+  expect('localized: no match says so', await termCount(), 'Kein Begriff passt zu „zzz“');
+  expect('localized: the way back from no matches', `${await text('[data-quire-glossary-empty]')}|${await text('[data-quire-glossary-empty] button')}`, 'Versuchen Sie weniger Wörter, oder leeren Sie den Filter, um alle Begriffe zu sehen.|leeren Sie den Filter');
+  await page.click('[data-quire-glossary-empty] button');
+  expect('localized: the way back clears the filter', await termCount(), '4 Begriffe');
+
+  // The definition dialog.
+  await page.click('[data-define="begriff-alpha"]');
+  await page.waitForSelector('[data-quire-glossary-dialog]');
+  expect('localized: the definition dialog', [
+    await text('[data-quire-glossary-dialog] header p'),
+    await text('[data-quire-glossary-dialog] header button'),
+    await name('[data-quire-glossary-dialog] header button'),
+    await text('[data-quire-glossary-avoid]'),
+    await text('[data-quire-glossary-link]'),
+  ].join('|'), 'Glossar|Schließen|Definition schließen|Vermeiden: erster Buchstabe|Zum vollständigen Glossar');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-quire-glossary-dialog]', { state: 'detached' });
+
+  // Search: the button, the dialog, each state and the locale's plural forms.
+  expect('localized: the search button', `${await page.getByRole('button', { name: 'Suche', exact: true }).count()},${await text('[data-quire-search] kbd')}`, '1,Strg K');
+  await page.keyboard.press('Control+K');
+  await page.waitForSelector('[role=dialog]');
+  const searchField = '[role=dialog] input';
+  expect('localized: the search field', `${await name(searchField)},${await name(searchField, 'placeholder')}`, 'Suche,Dokumentation durchsuchen');
+  expect('localized: the search dialog is described', await page.$eval('[role=dialog]', (dialog) => document.getElementById(dialog.getAttribute('aria-describedby'))?.textContent), 'Tippen Sie, um zu suchen; wählen Sie mit den Pfeiltasten ein Ergebnis und öffnen Sie es mit der Eingabetaste.');
+  await said(page, 'Geben Sie mindestens 2 Zeichen ein.');
+  await page.fill(searchField, 'scrol');
+  await said(page, '1 Ergebnis.');
+  await page.fill(searchField, 'tables');
+  await said(page, '2 Ergebnisse.');
+  expect('localized: the results list', await name('[role=dialog] [role=listbox]'), 'Suche: Ergebnisse');
+  await page.fill(searchField, 'zzz');
+  await said(page, 'Keine Ergebnisse für „zzz“.');
+  await page.fill(searchField, 'fail');
+  await page.waitForSelector('[role=dialog] [role=alert]');
+  expect('localized: a failed search', await text('[role=dialog] [role=alert]'), 'Die Suche ist nicht verfügbar.Erneut versuchen');
+  expect('localized: the page raised no error', errors.join(), '');
+  await context.close();
+}
+
 // What a reader downloads: the page's scripts, compressed, before and after
 // the search is first used. The budget catches a framework or kit grown by
 // accident; the figures are printed for comparison. The page that searches
@@ -1452,10 +1608,10 @@ for (const [label, path, query] of [['endpoint', '/guide/', 'tables'], ['Pagefin
 
 // The glossary components' own scripts, apart from the Vue runtime and the
 // dialog kit that Search shares, so a site can compare them with its copies.
-// The definition dialog is counted in the example's small wrapper around it.
+// Two example pages wrap the definition dialog, so it is a chunk of its own.
 const { readdirSync, readFileSync } = await import('node:fs');
 const built = join(site, '_astro');
-for (const [label, prefix] of [['GlossaryFilter', 'GlossaryFilter.'], ['GlossaryDefinition with the example wrapper', 'GlossaryDialogDemo.']]) {
+for (const [label, prefix] of [['GlossaryFilter', 'GlossaryFilter.'], ['GlossaryDefinition', 'GlossaryDefinition.']]) {
   const file = readdirSync(built).find((name) => name.startsWith(prefix) && name.endsWith('.js'));
   const bytes = readFileSync(join(built, file));
   console.log(`check-browser: ${label}: ${kB(bytes.length)} raw, ${kB(gzipSync(bytes).length)} gzip`);
@@ -1467,4 +1623,4 @@ if (problems.length) {
   for (const problem of problems) console.error(`check-browser: ${problem}`);
   process.exit(1);
 }
-console.log('check-browser: themes, code, shell, menu, theme switch, sidebar, contents tree, navigation style, narrow screens and focus, search (endpoint, source, site-driven and Pagefind), glossary filter and definition, copy controls, tables, source lines and diagrams ok');
+console.log('check-browser: themes, code, shell, menu, theme switch, sidebar, contents tree, navigation style, narrow screens and focus, search (endpoint, source, site-driven and Pagefind), glossary filter and definition, copy controls, tables, source lines, diagrams and localized labels ok');

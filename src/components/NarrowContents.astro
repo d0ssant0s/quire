@@ -7,6 +7,7 @@
 // Escape. It adds no ids, and from xl up it is not displayed, so one set of
 // contents links is in the tab order at any width.
 import type { MarkdownHeading } from 'astro';
+import { contentsLabels, resolve, type QuireLabels } from '../labels';
 import { listedHeadings } from './contents';
 import { navIndent, navLabel, navRow, navRowCurrent } from './nav-row';
 
@@ -15,10 +16,13 @@ interface Props {
   /** The shallowest and deepest heading levels listed; match the rail's. */
   minDepth?: number;
   maxDepth?: number;
+  /** The disclosure's label; defaults to `labels.contents.label`, then "On this page". */
   label?: string;
   class?: string;
+  /** The site's text, as docs/localization.md describes. */
+  labels?: QuireLabels;
 }
-const { headings, minDepth = 2, maxDepth = 3, label = 'On this page', class: className } = Astro.props;
+const { headings, minDepth = 2, maxDepth = 3, labels, label = resolve(contentsLabels, labels?.contents).label, class: className } = Astro.props;
 const listed = listedHeadings(headings, minDepth, maxDepth);
 ---
 

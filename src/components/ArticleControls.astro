@@ -19,18 +19,26 @@
 // have the controls, and give `selector` for the articles on them. Headings in
 // a <details>, and anything inside an island or an element marked
 // `data-quire-no-controls`, are left alone. One instance per page.
+import { articleLabels, resolve, type QuireLabels } from '../labels';
+
 interface Props {
   /** The articles that get the controls: a CSS selector. */
   selector?: string;
+  /** The site's text for the buttons and what they announce, as docs/localization.md describes. */
+  labels?: QuireLabels;
 }
-const { selector = 'article.quire-prose' } = Astro.props;
+const { selector = 'article.quire-prose', labels } = Astro.props;
+const text = resolve(articleLabels, labels?.article);
 ---
 
-<div class="sr-only" role="status" aria-live="polite" data-quire-copy-status data-quire-copy-selector={selector} data-pagefind-ignore></div>
+<div class="sr-only" role="status" aria-live="polite" data-quire-copy-status data-quire-copy-selector={selector} data-quire-labels={JSON.stringify(text)} data-pagefind-ignore></div>
 
 <script>
   const status = document.querySelector<HTMLElement>('[data-quire-copy-status]');
   const articles = document.querySelectorAll<HTMLElement>(status?.dataset.quireCopySelector ?? 'article.quire-prose');
+  // The labels, resolved when the page was built.
+  const text: Record<string, string> = JSON.parse(status?.dataset.quireLabels ?? '{}');
+  const say = (label: string, values: Record<string, string>) => label.replace(/\{(\w+)\}/g, (written, name: string) => values[name] ?? written);
   // How long a button keeps showing its outcome.
   const SHOWN_MS = 2500;
   const SKIPPED = 'astro-island, [data-quire-no-controls]';
@@ -95,7 +103,7 @@ const { selector = 'article.quire-prose' } = Astro.props;
   function show(button: HTMLButtonElement, outcome: 'copied' | 'failed') {
     const label = button.querySelector<HTMLElement>('[data-quire-copy-label]');
     button.dataset.state = outcome;
-    if (label) label.textContent = outcome === 'copied' ? 'Copied' : 'Copy failed';
+    if (label) label.textContent = outcome === 'copied' ? text.copied : text.copyFailed;
     clearTimeout(timers.get(button));
     const rest = () => {
       delete button.dataset.state;
@@ -129,20 +137,20 @@ const { selector = 'article.quire-prose' } = Astro.props;
 
   function addHeadingControl(heading: HTMLElement) {
     const title = (heading.textContent ?? '').trim();
-    const button = makeButton('heading', title ? `Copy link to section: ${title}` : 'Copy link to this section');
+    const button = makeButton('heading', title ? say(text.copyLink, { heading: title }) : text.copyLinkUntitled);
     heading.append(button);
     button.addEventListener('click', async () => {
       const address = headingAddress(heading);
       if (await copyText(address)) {
         show(button, 'copied');
-        announce(`Link to section ${title} copied.`);
+        announce(say(text.linkCopied, { heading: title }));
         return;
       }
       // Nothing reached the clipboard, so put the address where it can be
       // taken: the address bar, without moving the page.
       history.replaceState(history.state, '', address);
       show(button, 'failed');
-      announce(`Copy was blocked. The address bar now holds the link to section ${title}.`);
+      announce(say(text.linkBlocked, { heading: title }));
     });
   }
 
@@ -157,7 +165,7 @@ const { selector = 'article.quire-prose' } = Astro.props;
   function addCodeControl(block: HTMLPreElement, code: HTMLElement) {
     const language = block.dataset.language ?? '';
     const named = language && language !== 'plaintext' && language !== 'text';
-    const button = makeButton('code', named ? `Copy ${language} code` : 'Copy code');
+    const button = makeButton('code', named ? say(text.copyCode, { language }) : text.copyCodeUntitled);
     const frame = document.createElement('div');
     frame.className = 'quire-code-frame';
     block.replaceWith(frame);
@@ -165,13 +173,13 @@ const { selector = 'article.quire-prose' } = Astro.props;
     button.addEventListener('click', async () => {
       if (await copyText(code.textContent ?? '')) {
         show(button, 'copied');
-        announce('Code copied.');
+        announce(text.codeCopied);
         return;
       }
       // Leave the code selected so the reader's own copy shortcut finishes it.
       selectContents(code);
       show(button, 'failed');
-      announce('Copy was blocked. The code is selected: use your copy shortcut to copy it.');
+      announce(text.codeBlocked);
     });
   }
 

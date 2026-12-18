@@ -26,6 +26,7 @@
 // A double-click or Enter returns it to its standard width. The width is kept
 // under `<storage>-sidebar-width`, which ThemeScript restores before paint.
 import type { HTMLAttributes } from 'astro/types';
+import { resolve, shellLabels, type QuireLabels } from '../labels';
 
 interface Props {
   wide?: boolean;
@@ -35,8 +36,11 @@ interface Props {
   main?: HTMLAttributes<'main'>;
   /** Prefix of the localStorage keys; must match ThemeScript's. */
   storage?: string;
+  /** The site's text for the resize handle's name, as docs/localization.md describes. */
+  labels?: QuireLabels;
 }
-const { wide = false, class: className, main = {}, storage = 'quire' } = Astro.props;
+const { wide = false, class: className, main = {}, storage = 'quire', labels } = Astro.props;
+const text = resolve(shellLabels, labels?.shell);
 // The main prop's class joins quire's own; spread as it is, it would be a
 // second class attribute, and the browser keeps only the first.
 const { class: mainClass, id: mainId = 'quire-main', ...mainAttributes } = main;
@@ -115,7 +119,7 @@ const column = 'lg:-mb-[100vh] lg:col-start-1 lg:row-start-1 lg:visible lg:stick
         role="separator"
         aria-orientation="vertical"
         aria-controls="quire-sidebar"
-        aria-label="Resize navigation"
+        aria-label={text.resize}
         tabindex="0"
         class:list={[
           'group sticky top-(--quire-header) lg:-mb-[100vh] z-40 hidden h-[calc(100vh-var(--quire-header))] w-2 translate-x-1/2 cursor-col-resize touch-none justify-self-end focus:outline-none lg:col-start-1 lg:row-start-1 lg:block lg:sidebar-collapsed:hidden',

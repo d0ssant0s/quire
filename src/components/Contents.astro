@@ -6,6 +6,7 @@
 // the whole panel, so a long page's contents fit the rail. The panel is a card
 // whose rows share the sidebar's style.
 import type { MarkdownHeading } from 'astro';
+import { contentsLabels, resolve, type QuireLabels } from '../labels';
 import { contentsTree, listedHeadings } from './contents';
 import ContentsList from './ContentsList.astro';
 import Eyebrow from './Eyebrow.astro';
@@ -15,10 +16,13 @@ interface Props {
   /** The shallowest and deepest heading levels listed. */
   minDepth?: number;
   maxDepth?: number;
+  /** The panel's label; defaults to `labels.contents.label`, then "On this page". */
   label?: string;
   tree?: boolean;
+  /** The site's text, as docs/localization.md describes. */
+  labels?: QuireLabels;
 }
-const { headings, minDepth = 2, maxDepth = 3, label = 'On this page', tree = false } = Astro.props;
+const { headings, minDepth = 2, maxDepth = 3, labels, label = resolve(contentsLabels, labels?.contents).label, tree = false } = Astro.props;
 const listed = listedHeadings(headings, minDepth, maxDepth);
 const roots = contentsTree(listed, tree);
 ---
@@ -35,7 +39,7 @@ const roots = contentsTree(listed, tree);
     ) : (
       <Eyebrow>{label}</Eyebrow>
     )}
-    <ul id="quire-contents" class="flex flex-col gap-px"><ContentsList nodes={roots} /></ul>
+    <ul id="quire-contents" class="flex flex-col gap-px"><ContentsList nodes={roots} labels={labels} /></ul>
   </nav>
 )}
 

@@ -4,6 +4,7 @@
 import type { SearchAnswer, SearchSource } from './types';
 
 export type { SearchAnswer, SearchFilter, SearchResult, SearchSource } from './types';
+export type { Plural, QuireLabels, SearchLabels } from './labels';
 
 export interface PagefindSourceOptions {
   /**
