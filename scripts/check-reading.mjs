@@ -4,9 +4,11 @@
 // remembered sets, independent and nested sets, links into a hidden panel),
 // the page without scripting, the printed page, and a phone's width.
 //
-// check-browser.mjs calls checkReading with its browser and the address it
-// serves the built example at; it throws listing every failure. Run on its
-// own, after `npm run build`, it serves the build itself:
+// checkReading takes a Playwright browser and the address the example is
+// served at; it throws listing every failure. checkReadingInDev runs the same
+// checks against `astro dev`, which marks up the components' HTML differently
+// from a build. Run on its own, after `npm run build`, the script serves the
+// build itself and then starts `astro dev` on a free local port:
 //
 //   node scripts/check-reading.mjs
 //
@@ -14,10 +16,13 @@
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export async function checkReading(browser, base) {
   const problems = [];
+  const fail = () => {
+    throw new Error(`check-reading:\n${problems.map((problem) => `  ${problem}`).join('\n')}`);
+  };
   const expect = (what, actual, wanted) => {
     if (actual !== wanted) problems.push(`${what}: got ${JSON.stringify(actual)}, want ${JSON.stringify(wanted)}`);
   };
@@ -35,10 +40,11 @@ export async function checkReading(browser, base) {
   // Each set by its tab row's name: the labels, the selected one, and the
   // labels of the panels on screen.
   const sets = (page) => page.$$eval('quire-tabs', (all) => all.map((set) => {
-    const tabs = [...set.querySelector(':scope > [role=tablist]').children];
+    const list = set.querySelector(':scope > [role=tablist]');
+    const tabs = [...(list?.children ?? [])];
     const shown = tabs.filter((tab) => getComputedStyle(document.getElementById(tab.getAttribute('aria-controls'))).display !== 'none');
     return {
-      name: set.querySelector(':scope > [role=tablist]').getAttribute('aria-label'),
+      name: list?.getAttribute('aria-label') ?? null,
       selected: tabs.filter((tab) => tab.getAttribute('aria-selected') === 'true').map((tab) => tab.textContent).join(),
       shown: shown.map((tab) => tab.textContent).join(),
     };
@@ -55,6 +61,8 @@ export async function checkReading(browser, base) {
       return panel?.getAttribute('role') === 'tabpanel' && panel.getAttribute('aria-labelledby') === tab.id && panel.dataset.label === tab.textContent;
     }));
     expect('tabs on the page', links.length, 14);
+    // With no tabs at all, the checks that use them could only time out.
+    if (!links.length) await page.done().then(fail);
     expect('every tab and panel name each other', links.every(Boolean), true);
     expect('tab stops per set', await page.$$eval('quire-tabs', (all) => all.map((set) => set.querySelectorAll(':scope > [role=tablist] > [tabindex="0"]').length).join()), '1,1,1,1,1,1');
     for (const entry of await sets(page)) expect(`${entry.name}: the selected panel alone shows`, entry.shown, entry.selected);
@@ -186,10 +194,35 @@ export async function checkReading(browser, base) {
     await page.done();
   }
 
-  if (problems.length) throw new Error(`check-reading:\n${problems.map((problem) => `  ${problem}`).join('\n')}`);
+  if (problems.length) fail();
 }
 
-// On its own: serve the built example and check it.
+/** checkReading against the example under `astro dev`, on a free local port. */
+export async function checkReadingInDev(browser) {
+  const { dev } = await import('astro');
+  const server = await dev({
+    root: fileURLToPath(new URL('../examples/basic/', import.meta.url)),
+    logLevel: 'error',
+    server: { host: '127.0.0.1', port: 0 },
+  });
+  try {
+    const base = `http://127.0.0.1:${server.address.port}`;
+    // Let the first visits compile the pages and optimise their scripts, so
+    // a reload Vite makes for a newly found dependency comes before the checks.
+    const page = await browser.newPage();
+    for (const path of ['/reading/', '/diagrams/']) await page.goto(`${base}${path}`, { waitUntil: 'networkidle' });
+    await page.close();
+    await checkReading(browser, base);
+  } catch (error) {
+    const detail = error.message.replace(/^check-reading:/, '');
+    error.message = `check-reading (astro dev):${detail.startsWith('\n') ? '' : ' '}${detail}`;
+    throw error;
+  } finally {
+    await server.stop();
+  }
+}
+
+// On its own: serve the built example and check it, then check `astro dev`.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { chromium } = await import('playwright');
   const site = new URL('../examples/basic/dist/', import.meta.url).pathname;
@@ -205,7 +238,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
   try {
     await checkReading(browser, `http://127.0.0.1:${server.address().port}`);
-    console.log('check-reading: callouts, breadcrumbs, previous and next, tabs (keyboard, sync, nesting, links), no scripting, print and phone ok');
+    await checkReadingInDev(browser);
+    console.log('check-reading: callouts, breadcrumbs, previous and next, tabs (keyboard, sync, nesting, links), no scripting, print and phone ok, built and under astro dev');
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

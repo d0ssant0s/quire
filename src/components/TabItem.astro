@@ -2,10 +2,17 @@
 // One panel of a Tabs set; its `label` names its tab. Put it directly in Tabs,
 // which finds it, gives it its tab and replaces this marker. Any content goes
 // in the default slot, other Tabs included.
+//
+// The marker is written as a string rather than as a template element, so it
+// is exactly what Tabs looks for: `astro dev` adds its source attributes to
+// template elements, never to set:html.
+import { tabMarker } from './tabs';
+
 interface Props {
   label: string;
 }
 const { label } = Astro.props;
+const body = Astro.slots.has('default') ? await Astro.slots.render('default') : '';
 ---
 
-<div class="quire-tab-panel" data-quire-tab-pending={label}><slot /></div>
+<Fragment set:html={tabMarker(label, body)} />
