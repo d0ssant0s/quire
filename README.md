@@ -18,15 +18,23 @@ the first interactive component, a live search.
 
 ## Use
 
-A site installs a released version straight from this repository. Each
-release is a tag, listed in [CHANGELOG.md](CHANGELOG.md); before 1.0, a minor
-version marks a breaking change, so a range such as `^0.1.0` takes fixes and
-additions but no breaking release:
+A site installs a released version straight from this repository, beside
+Astro and Tailwind in the ranges quire supports. Each release is a tag, listed in
+[CHANGELOG.md](CHANGELOG.md). Before 1.0, only a breaking change raises the
+minor version; features and fixes take the next patch. So the caret range
+below takes every later release with the same minor version, and no breaking
+one:
+
+```sh
+npm install astro@^7.4.0 tailwindcss@^4.3.3 "git+https://github.com/d0ssant0s/quire.git#semver:^0.10.1"
+```
+
+or, written into `package.json` by hand:
 
 ```json
 {
   "dependencies": {
-    "@d0ssant0s/quire": "git+https://github.com/d0ssant0s/quire.git#semver:^0.1.0"
+    "@d0ssant0s/quire": "git+https://github.com/d0ssant0s/quire.git#semver:^0.10.1"
   }
 }
 ```
@@ -546,7 +554,9 @@ and `THIRD-PARTY-NOTICES.md` and none of the repository's tooling.
 It checks public files for private tracker references, tests what the Mermaid
 integration draws, leaves as code and lets through, and builds sites that
 install the packed package, with `mermaid()` and with `mermaid({ browser: true })`,
-which must stop when the site lacks mermaid. See
+which must stop when the site lacks mermaid, and a documentation site with the
+whole page shell and an MDX page, whose diagram Sätteri draws and the unified
+processor leaves as code. See
 [CONTRIBUTING.md](CONTRIBUTING.md) for the commit hook and optional external
 deny-list.
 
@@ -563,7 +573,18 @@ mise exec -- npx playwright install chromium   # once; or set CHROMIUM=/path/to/
 mise exec -- npm run check:browser
 ```
 
-CI runs both checks on every push to `main`, every pull request and every
+`check:cross-browser` walks the same example through Firefox and WebKit: the
+system scheme and the theme switch, the desktop shell and its menu, the phone
+drawer, and the diagrams drawn at build time and by mermaid.js. `BROWSERS`
+picks the engines, comma-separated:
+
+```sh
+mise exec -- npx playwright install --with-deps firefox webkit   # once
+mise exec -- npm run check:cross-browser
+BROWSERS=firefox mise exec -- npm run check:cross-browser
+```
+
+CI runs all three checks on every push to `main`, every pull request and every
 release tag, and refuses a tag that does not match the package version.
 
 ## Release
@@ -572,22 +593,28 @@ The changelog is written from commit subjects, which follow
 [Conventional Commits](https://www.conventionalcommits.org/):
 `type(scope)!: summary`. CONTRIBUTING.md lists the types and the group each
 lands in. `mise exec -- npm run changelog` shows the section the next release
-would get. To cut a release from a clean, current `main`:
+would get. To cut a release from a clean, current `main`, name the next
+version: here a patch release after 0.10.1, for features and fixes.
 
 ```sh
-mise exec -- npm run release -- 0.3.0
-git push origin main v0.3.0
+mise exec -- npm run release -- 0.10.2
+git push origin main v0.10.2
 ```
 
 Before 1.0, features and fixes take the next patch version and only a breaking
-change raises the minor, so sites on a `^0.x.y` range get both without
-editing it. The script refuses a commit since the previous release that isn't
-a conventional commit, a release with nothing for the changelog, and a version
-that doesn't mark a breaking change (a minor version before 1.0, a major one
-after). It runs the checks, sets the version, writes the version's changelog
-section, commits and tags. Pushing is the separate step that makes the release
-available. Once the tag passes its checks in CI, CI creates the GitHub release
-page, with the version's changelog section as its notes.
+change raises the minor, as 0.11.0, so sites on a `^0.x.y` range get both
+features and fixes without editing it. 1.0.0 may follow any 0.x release; from
+then on a breaking change raises the major version. The script refuses a commit
+since the previous release that isn't a conventional commit, a release with
+nothing for the changelog, a breaking change without a new minor (a new major
+after 1.0), and before 1.0 a new minor without a breaking change. A release
+that the README's install range no longer admits moves that range to the new
+version, and `check` fails while the README names a range that excludes the
+package's version. The script runs the checks, sets the version, writes the
+version's changelog section, commits and tags. Pushing is the separate step
+that makes the release available. Once the tag passes its checks in CI, CI
+creates the GitHub release page, with the version's changelog section as its
+notes.
 
 ## License
 

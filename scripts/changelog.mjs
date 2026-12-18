@@ -90,17 +90,54 @@ export function render(list, compare) {
   return parts.join('\n\n');
 }
 
+const numbers = (version) => version.split('.').map(Number);
+
 /**
  * Why `version` cannot follow `previous` given the changes, or null. Before
- * 1.0 a minor version marks a breaking change; from 1.0, a major one.
+ * 1.0 only a breaking change raises the minor version, and features and fixes
+ * take the next patch, so a site's `^0.x.y` range takes them; 1.0.0 may follow
+ * any 0.x release. From 1.0, a breaking change raises the major version.
  */
 export function versionProblem(previous, version, list) {
-  if (!list.some((item) => item.group === 'Breaking changes')) return null;
-  const [major, minor] = version.split('.').map(Number);
-  const [lastMajor, lastMinor] = previous.split('.').map(Number);
-  if (lastMajor === 0 && major === 0 && minor === lastMinor) return `the changes break sites, so ${version} must raise the minor version, as 0.${lastMinor + 1}.0`;
-  if (lastMajor > 0 && major === lastMajor) return `the changes break sites, so ${version} must raise the major version, as ${lastMajor + 1}.0.0`;
+  const breaking = list.some((item) => item.group === 'Breaking changes');
+  const [major, minor] = numbers(version);
+  const [lastMajor, lastMinor, lastPatch] = numbers(previous);
+  if (lastMajor === 0) {
+    if (version === '1.0.0') return null;
+    if (major > 0) return `${version} cannot follow ${previous}; the first stable release is 1.0.0`;
+    if (breaking && minor === lastMinor) return `the changes break sites, so ${version} must raise the minor version, as 0.${lastMinor + 1}.0`;
+    if (!breaking && minor !== lastMinor) return `before 1.0 only a breaking change raises the minor version, so ${version} must be a patch release, as 0.${lastMinor}.${lastPatch + 1}`;
+    return null;
+  }
+  if (breaking && major === lastMajor) return `the changes break sites, so ${version} must raise the major version, as ${lastMajor + 1}.0.0`;
   return null;
+}
+
+// How the README tells a site to install a release from Git.
+const INSTALL_RANGE = /#semver:(\^\d+\.\d+\.\d+)/g;
+
+/** The `#semver:` ranges a text gives for installing quire. */
+export function installRanges(text) {
+  return [...text.matchAll(INSTALL_RANGE)].map((match) => match[1]);
+}
+
+/** Whether a caret range such as `^0.10.1` admits `version`, as npm reads it. */
+export function admits(range, version) {
+  const [major, minor, patch] = numbers(range.slice(1));
+  const [m, n, p] = numbers(version);
+  if (m !== major) return false;
+  if (major > 0) return n > minor || (n === minor && p >= patch);
+  if (minor > 0) return n === minor && p >= patch;
+  return n === 0 && p === patch;
+}
+
+/**
+ * The text with each install range that no longer admits `version` replaced
+ * by `^version`; ranges that still admit it stay, so a patch release leaves
+ * the README alone.
+ */
+export function withInstallRange(text, version) {
+  return text.replace(INSTALL_RANGE, (whole, range) => (admits(range, version) ? whole : `#semver:^${version}`));
 }
 
 /** The repository's web address, from the package's repository field. */

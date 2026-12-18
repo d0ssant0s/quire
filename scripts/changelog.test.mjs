@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
-import { commits, entry, previousTag, problem, render, versionProblem } from './changelog.mjs';
+import { admits, commits, entry, installRanges, previousTag, problem, render, versionProblem, withInstallRange } from './changelog.mjs';
 
 const checker = resolve('scripts/check-commit.mjs');
 
@@ -54,6 +54,53 @@ test('a breaking change needs a minor version before 1.0 and a major one after',
   assert.match(versionProblem('1.4.0', '1.5.0', breaking), /2\.0\.0/);
   assert.equal(versionProblem('1.4.0', '2.0.0', breaking), null);
   assert.equal(versionProblem('0.2.1', '0.2.2', [entry('feat: add')]), null);
+});
+
+test('before 1.0 features and fixes take a patch version, and 1.0.0 may follow any 0.x', () => {
+  for (const change of ['feat: add', 'fix: mend']) {
+    assert.equal(versionProblem('0.10.1', '0.10.2', [entry(change)]), null, change);
+    assert.match(versionProblem('0.10.1', '0.11.0', [entry(change)]), /patch release, as 0\.10\.2/, change);
+  }
+  assert.equal(versionProblem('0.10.1', '1.0.0', [entry('feat: add')]), null);
+  assert.equal(versionProblem('0.10.1', '1.0.0', [entry('feat!: rename')]), null);
+  assert.match(versionProblem('0.10.1', '1.1.0', [entry('feat: add')]), /first stable release is 1\.0\.0/);
+  assert.match(versionProblem('0.10.1', '2.0.0', [entry('feat!: rename')]), /first stable release is 1\.0\.0/);
+  // From 1.0 a feature may raise the minor.
+  assert.equal(versionProblem('1.4.0', '1.5.0', [entry('feat: add')]), null);
+});
+
+test('a caret range admits what npm would install from it', () => {
+  assert.ok(admits('^0.10.1', '0.10.1'));
+  assert.ok(admits('^0.10.1', '0.10.7'));
+  assert.ok(!admits('^0.10.1', '0.10.0'));
+  assert.ok(!admits('^0.10.1', '0.11.0'));
+  assert.ok(!admits('^0.1.0', '0.10.1'));
+  assert.ok(admits('^0.0.3', '0.0.3'));
+  assert.ok(!admits('^0.0.3', '0.0.4'));
+  assert.ok(admits('^1.2.0', '1.9.0'));
+  assert.ok(!admits('^1.2.0', '1.1.9'));
+  assert.ok(!admits('^1.2.0', '2.0.0'));
+});
+
+test('a release that breaks sites moves the install range, and a patch release keeps it', () => {
+  const readme = 'install `x.git#semver:^0.10.1` or "x.git#semver:^0.10.1"';
+  assert.equal(withInstallRange(readme, '0.10.2'), readme);
+  assert.equal(withInstallRange(readme, '0.11.0'), 'install `x.git#semver:^0.11.0` or "x.git#semver:^0.11.0"');
+  assert.equal(withInstallRange(readme, '1.0.0'), 'install `x.git#semver:^1.0.0` or "x.git#semver:^1.0.0"');
+});
+
+test('the README installs a range that admits the current version', () => {
+  const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
+  const ranges = installRanges(readFileSync('README.md', 'utf8'));
+  assert.ok(ranges.length > 0, 'the README gives no #semver: install range');
+  for (const range of ranges) assert.ok(admits(range, version), `the README installs ${range}, which does not admit ${version}`);
+});
+
+test('the README installs astro and tailwindcss in the ranges quire supports', () => {
+  const { peerDependencies } = JSON.parse(readFileSync('package.json', 'utf8'));
+  const readme = readFileSync('README.md', 'utf8');
+  const command = `npm install astro@${peerDependencies.astro} tailwindcss@${peerDependencies.tailwindcss} `;
+  assert.ok(readme.includes(command), `the README's install command should start: ${command}`);
 });
 
 test('the commits since the previous tag are the next release', (t) => {
