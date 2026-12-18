@@ -593,6 +593,24 @@ processor leaves as code. See
 [CONTRIBUTING.md](CONTRIBUTING.md) for the commit hook and optional external
 deny-list.
 
+`check` also runs `check:types`, which needs no prior build:
+
+```sh
+mise exec -- npm run check:types
+```
+
+It type-checks the package and the example site in strict mode, each with its
+own `tsconfig.json`. `astro check` covers the `.astro` and `.ts` files: an
+Astro component's frontmatter, its client scripts and the props its template
+passes to Astro and Vue components, the example's `astro.config.mjs` and the
+fixtures. `vue-tsc` covers the `.vue` files, script and template, and the
+`.ts` files they import, so the example checks how it uses quire's public
+types and components. Warnings fail the check as well as errors. The check
+leaves out the repository's `scripts/` and Markdown pages, and reports one
+hint: `ArticleControls.astro` falls back to the deprecated
+`document.execCommand('copy')` where the Clipboard API is missing. Astro also
+warns that the package root has no `src/pages`, since it is not a site.
+
 `check:browser` opens the example in Chromium and checks both themes and the
 system scheme, highlighted code, the shell at desktop and phone widths, the
 menu button on both, the theme switch and what it remembers, the current-page
