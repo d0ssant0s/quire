@@ -113,7 +113,9 @@ export function versionProblem(previous, version, list) {
   return null;
 }
 
-// How the README tells a site to install a release from Git.
+// The files that show a site how to install a release from Git.
+export const INSTALL_FILES = ['README.md', 'examples/basic/src/pages/install.md', 'examples/basic/src/pages/index.astro'];
+// How they give the range.
 const INSTALL_RANGE = /#semver:(\^\d+\.\d+\.\d+)/g;
 
 /** The `#semver:` ranges a text gives for installing quire. */
@@ -134,7 +136,7 @@ export function admits(range, version) {
 /**
  * The text with each install range that no longer admits `version` replaced
  * by `^version`; ranges that still admit it stay, so a patch release leaves
- * the README alone.
+ * the install examples alone.
  */
 export function withInstallRange(text, version) {
   return text.replace(INSTALL_RANGE, (whole, range) => (admits(range, version) ? whole : `#semver:^${version}`));

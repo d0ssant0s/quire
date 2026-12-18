@@ -4,14 +4,16 @@
 // higher, every commit since the previous release is a conventional commit,
 // at least one belongs in the changelog, and the version marks any breaking
 // change. Runs the checks, sets the version, writes the version's changelog
-// section grouped from those commits, moves the README's install range when
-// the version falls outside it, commits and tags. Pushing the commit and
+// section grouped from those commits, moves the install examples' range when
+// the version falls outside it, commits and tags. The documentation needs no
+// edit: it marks features with the release that adds them, and the example
+// site compares that with the package's version. Pushing the commit and
 // the tag is left to the maintainer, so nothing leaves this clone without a
 // deliberate step.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { commits, entry, previousTag, problem, render, versionProblem, webAddress, withInstallRange } from './changelog.mjs';
+import { INSTALL_FILES, commits, entry, previousTag, problem, render, versionProblem, webAddress, withInstallRange } from './changelog.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
@@ -56,11 +58,10 @@ const section = `## ${version} (${date})\n\n${render(entries, compare)}\n\n`;
 const changelog = readFileSync(join(root, 'CHANGELOG.md'), 'utf8');
 const first = changelog.search(/^## /m);
 writeFileSync(join(root, 'CHANGELOG.md'), first < 0 ? `${changelog.trimEnd()}\n\n${section}` : changelog.slice(0, first) + section + changelog.slice(first));
-// A breaking release falls outside the README's install range; move it along.
-const readme = readFileSync(join(root, 'README.md'), 'utf8');
-writeFileSync(join(root, 'README.md'), withInstallRange(readme, version));
+// A breaking release falls outside the install examples' range; move it along.
+for (const file of INSTALL_FILES) writeFileSync(join(root, file), withInstallRange(readFileSync(join(root, file), 'utf8'), version));
 
-git('add', 'package.json', 'package-lock.json', 'CHANGELOG.md', 'README.md');
+git('add', 'package.json', 'package-lock.json', 'CHANGELOG.md', ...INSTALL_FILES);
 git('commit', '--quiet', '-m', `chore(release): ${tag}`);
 git('tag', '--annotate', tag, '-m', `quire ${version}`);
 console.log(`release: committed and tagged ${tag}; publish both with: git push origin main ${tag}`);

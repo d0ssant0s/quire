@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
-import { admits, commits, entry, installRanges, previousTag, problem, render, versionProblem, withInstallRange } from './changelog.mjs';
+import { INSTALL_FILES, admits, commits, entry, installRanges, previousTag, problem, render, versionProblem, withInstallRange } from './changelog.mjs';
 
 const checker = resolve('scripts/check-commit.mjs');
 
@@ -89,11 +89,16 @@ test('a release that breaks sites moves the install range, and a patch release k
   assert.equal(withInstallRange(readme, '1.0.0'), 'install `x.git#semver:^1.0.0` or "x.git#semver:^1.0.0"');
 });
 
-test('the README installs a range that admits the current version', () => {
+test('every install example gives the same range, which admits the current version', () => {
   const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
-  const ranges = installRanges(readFileSync('README.md', 'utf8'));
-  assert.ok(ranges.length > 0, 'the README gives no #semver: install range');
-  for (const range of ranges) assert.ok(admits(range, version), `the README installs ${range}, which does not admit ${version}`);
+  const [readme] = installRanges(readFileSync('README.md', 'utf8'));
+  assert.ok(readme, 'the README gives no #semver: install range');
+  assert.ok(admits(readme, version), `the README installs ${readme}, which does not admit ${version}`);
+  for (const file of INSTALL_FILES) {
+    const ranges = installRanges(readFileSync(file, 'utf8'));
+    assert.ok(ranges.length > 0, `${file} gives no #semver: install range`);
+    for (const range of ranges) assert.equal(range, readme, `${file} installs ${range}, the README ${readme}`);
+  }
 });
 
 test('the README installs astro and tailwindcss in the ranges quire supports', () => {

@@ -594,6 +594,21 @@ processor leaves as code. See
 [CONTRIBUTING.md](CONTRIBUTING.md) for the commit hook and optional external
 deny-list.
 
+`check` also keeps the documentation true before and after a release. The
+README, `docs/` and the example's pages never state in their text whether a
+feature is out yet or which release is the newest; they mark a feature with
+the release that adds it, as "since 0.10.2", `since: 0.10.2` in a page's
+frontmatter or a `since` prop. The example compares that with the package's
+version, which only a release sets: until the version reaches it, the page
+says under its title that the feature is only on `main`, and afterwards it
+shows the release. `check:release-docs` refuses text that a tag would make stale, a
+marked version that is neither a release in the changelog nor the next
+version, and a built page whose availability, newest release or install
+range disagrees with the package's version. It checks the source and the
+build as they are, then each release the docs announce: the source as if it
+were tagged, and the example built in a temporary copy whose package version
+is that release.
+
 `check` also runs `check:types`, which needs no prior build:
 
 ```sh
@@ -667,9 +682,11 @@ since the previous release that isn't a conventional commit, a release with
 nothing for the changelog, a breaking change without a new minor (a new major
 after 1.0), and before 1.0 a new minor without a breaking change. A release
 that the README's install range no longer admits moves that range to the new
-version, and `check` fails while the README names a range that excludes the
-package's version. The script runs the checks, sets the version, writes the
-version's changelog section, commits and tags. Pushing is the separate step
+version, in the README and in the example's overview and install pages, and
+`check` fails while those disagree or name a range that excludes the
+package's version. The documentation needs no other edit, since it marks
+features with the release that adds them. The script runs the checks, sets the
+version, writes the version's changelog section, commits and tags. Pushing is the separate step
 that makes the release available. Once the tag passes its checks in CI, CI
 creates the GitHub release page, with the version's changelog section as its
 notes.

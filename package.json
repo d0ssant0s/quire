@@ -37,11 +37,12 @@
   ],
   "scripts": {
     "build": "npm --workspace examples/basic run build",
-    "check": "npm run check:references && npm run check:commits && npm run check:mermaid && npm run check:types && npm run build && node scripts/check-styles.mjs && node scripts/check-license.mjs && npm run check:install",
+    "check": "npm run check:references && npm run check:commits && npm run check:mermaid && npm run check:types && npm run build && npm run check:release-docs && node scripts/check-styles.mjs && node scripts/check-license.mjs && npm run check:install",
     "check:install": "node scripts/check-install.mjs",
     "check:references": "node --test scripts/check-references.test.mjs && node scripts/check-references.mjs",
     "check:commits": "node --test scripts/changelog.test.mjs",
     "check:mermaid": "node --test scripts/mermaid.test.mjs",
+    "check:release-docs": "node --test scripts/check-release-docs.test.mjs && node scripts/check-release-docs.mjs",
     "check:types": "astro check --root . --minimumFailingSeverity warning && vue-tsc -p tsconfig.json && astro check --root examples/basic --minimumFailingSeverity warning && vue-tsc -p examples/basic/tsconfig.json",
     "changelog": "node scripts/changelog.mjs",
     "setup:hooks": "node scripts/setup-hooks.mjs",
