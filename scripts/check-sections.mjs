@@ -1,0 +1,186 @@
+// Check the section bar and the section panel at desktop width on the
+// example's /fixtures/sections/ pages: an entry for each top-level item, its
+// icon above a label of up to two lines, its link to the section's first page
+// and the mark on the current section; the panel holding only that section's
+// tree under its name, in the sidebar's row style, with groups remembered and
+// the current page scrolled into view; a top-level page without a panel; the
+// handle sizing the panel alone; the brand across both columns of a framed
+// header; the two landmarks and the keyboard order. The shell fixture, which
+// does not turn the section bar on, keeps today's shell.
+//
+// checkSections takes a Playwright browser and the address the built example
+// is served at; it throws listing every failure. check-browser.mjs runs it.
+
+export async function checkSections(browser, base) {
+  const problems = [];
+  const expect = (what, actual, wanted) => {
+    if (actual !== wanted) problems.push(`${what}: got ${JSON.stringify(actual)}, want ${JSON.stringify(wanted)}`);
+  };
+  const open = async (path, { width = 1440, height = 900 } = {}) => {
+    const context = await browser.newContext({ viewport: { width, height } });
+    const page = await context.newPage();
+    await page.goto(`${base}${path}`);
+    page.done = () => context.close();
+    return page;
+  };
+  const box = (page, selector) => page.$eval(selector, (element) => {
+    const { left, right, top, bottom, width, height } = element.getBoundingClientRect();
+    return { left, right, top, bottom, width, height };
+  });
+  const columns = (page) => page.$eval('[data-quire-shell]', (shell) => getComputedStyle(shell).gridTemplateColumns.split(' '));
+  const headerMargin = (page) => page.$eval('[data-quire-frame] > header', (header) => getComputedStyle(header).marginLeft);
+  const sections = '/fixtures/sections';
+
+  // The entries: one for each top-level item, linking to its first page.
+  {
+    const page = await open(`${sections}/`);
+    const entries = await page.$$eval('[data-quire-section-bar] nav a', (links) => links.map((link) => {
+      const icon = link.querySelector('svg')?.getBoundingClientRect();
+      const label = link.querySelector('span:last-child');
+      const lines = Math.round(label.getBoundingClientRect().height / parseFloat(getComputedStyle(label).lineHeight));
+      return {
+        text: label.textContent,
+        href: link.getAttribute('href'),
+        current: link.getAttribute('aria-current'),
+        icon: icon ? icon.bottom <= label.getBoundingClientRect().top : null,
+        lines,
+      };
+    }));
+    expect('section bar: entries', entries.map((entry) => entry.text).join('|'), 'Start|Reference|Writing guides|Changelog');
+    expect('section bar: each entry links to its first page in document order', entries.map((entry) => entry.href).join(' '), `${sections}/ ${sections}/reference/1/ ${sections}/settings/ ${sections}/changelog/`);
+    expect('section bar: icons above the labels, none for an item without one', entries.map((entry) => entry.icon).join(), 'true,true,true,');
+    expect('section bar: a long label takes two lines, a short one one', entries.map((entry) => entry.lines).join(), '1,1,2,1');
+    expect('section bar: the current section is marked', entries.map((entry) => entry.current ?? '-').join(), 'true,-,-,-');
+    expect('section bar: its width', (await box(page, '[data-quire-section-bar]')).width, 80);
+
+    // Following another entry opens that section's first page, and the panel follows.
+    await Promise.all([page.waitForURL(`${base}${sections}/reference/1/`), page.click('[data-quire-section-bar] a[title=Reference]')]);
+    expect('section bar: the followed entry is now current', await page.$eval('[data-quire-section-bar] [aria-current]', (link) => link.title), 'Reference');
+    expect('section panel: follows the section', await page.$eval('[data-quire-sidebar] nav', (nav) => nav.getAttribute('aria-label')), 'Reference');
+    await page.done();
+  }
+
+  // The panel: the current section alone, under its name, in the row style;
+  // the current page in view.
+  {
+    const page = await open(`${sections}/reference/20/`, { height: 700 });
+    const panel = await page.$eval('[data-quire-sidebar] nav', (nav) => ({
+      label: nav.getAttribute('aria-label'),
+      heading: nav.querySelector('p, div')?.textContent.trim(),
+      links: [...nav.querySelectorAll('a')].map((link) => link.getAttribute('href')),
+    }));
+    expect('section panel: named after its section', panel.label, 'Reference');
+    expect('section panel: headed by its section', panel.heading, 'Reference');
+    expect('section panel: only its section\'s pages', panel.links.every((href) => href.startsWith(`${sections}/reference/`)) && panel.links.length, 30);
+    const current = await box(page, '[data-quire-sidebar] [aria-current=page]');
+    const scroller = await box(page, '[data-quire-sidebar]');
+    expect('section panel: the row height', current.height, 32);
+    expect('section panel: the current page is scrolled into view', current.top >= scroller.top && current.bottom <= scroller.bottom, true);
+    expect('section panel: scrolled to reach it', await page.$eval('[data-quire-sidebar]', (element) => element.scrollTop > 0), true);
+    expect('section panel: the current row is filled', await page.$eval('[data-quire-sidebar] [aria-current=page]', (link) => getComputedStyle(link).backgroundColor), 'rgb(238, 242, 255)');
+    await page.done();
+  }
+
+  // Groups the reader opens stay open for the session, in the panel as in the sidebar.
+  {
+    const page = await open(`${sections}/install/`);
+    const advanced = '[data-quire-sidebar] details[data-quire-group="/Start/Advanced"]';
+    expect('section panel: a collapsed group starts closed', await page.$eval(advanced, (group) => group.open), false);
+    await page.click(`${advanced} > summary`);
+    await page.goto(`${base}${sections}/`);
+    expect('section panel: an opened group stays open on the next page', await page.$eval(advanced, (group) => group.open), true);
+    await page.done();
+  }
+
+  // A top-level page: no panel and no handle; the article takes the column.
+  {
+    const page = await open(`${sections}/changelog/`);
+    expect('top-level page: no section panel', (await page.$('[data-quire-sidebar]')) === null, true);
+    expect('top-level page: no resize handle', (await page.$('[data-quire-resize]')) === null, true);
+    expect('top-level page: columns are the section bar, the article and the rail', (await columns(page)).join(' '), '80px 1112px 248px');
+    expect('top-level page: the header starts after the section bar', await headerMargin(page), '80px');
+    expect('top-level page: the header keeps the site\'s name', await page.$eval('header [data-quire-brand]', (element) => getComputedStyle(element).display), 'flex');
+    expect('top-level page: its entry is current', await page.$eval('[data-quire-section-bar] [aria-current]', (link) => link.title), 'Changelog');
+    await page.done();
+  }
+
+  // The handle sizes the panel alone, within the sidebar's stored width and limits.
+  {
+    const page = await open(`${sections}/install/`);
+    const width = async () => ({ bar: (await box(page, '[data-quire-section-bar]')).width, panel: (await box(page, '[data-quire-sidebar]')).width });
+    expect('resize: the standard widths', JSON.stringify(await width()), '{"bar":80,"panel":256}');
+    const edge = (await box(page, '[data-quire-resize]')).left + 4 - (await box(page, '[data-quire-sidebar]')).right;
+    expect('resize: the handle sits on the panel\'s edge', Math.abs(edge) <= 1, true);
+    await page.focus('[data-quire-resize]');
+    await page.keyboard.press('ArrowRight');
+    expect('resize: a step widens the panel alone', JSON.stringify(await width()), '{"bar":80,"panel":272}');
+    expect('resize: the width is stored', await page.evaluate(() => localStorage.getItem('quire-sidebar-width')), '272');
+    expect('resize: the header follows', await headerMargin(page), '352px');
+    await page.keyboard.press('Home');
+    expect('resize: the least width', (await width()).panel, 208);
+    await page.keyboard.press('End');
+    expect('resize: the most width', (await width()).panel, 1440 - 640);
+    expect('resize: the reported limits', await page.$eval('[data-quire-resize]', (handle) => `${handle.getAttribute('aria-valuemin')}-${handle.getAttribute('aria-valuemax')}`), '208-800');
+    await page.keyboard.press('ArrowLeft');
+    await page.reload();
+    expect('resize: the stored width returns on the next page', JSON.stringify(await width()), '{"bar":80,"panel":784}');
+    await page.done();
+  }
+
+  // The framed header: the brand heads the section bar and the panel together.
+  {
+    const page = await open(`${sections}/install/`);
+    const brand = await box(page, '[data-quire-sidebar-brand]');
+    expect('brand: spans the section bar and the panel', JSON.stringify([brand.left, brand.top, brand.width, brand.height]), '[0,0,336,52]');
+    expect('brand: holds the site\'s name', await page.$eval('[data-quire-sidebar-brand]', (element) => element.textContent.trim()), 'quire example');
+    expect('brand: the header\'s own name steps aside', await page.$eval('header [data-quire-brand]', (element) => getComputedStyle(element).display), 'none');
+    expect('brand: the header starts after both columns', await headerMargin(page), '336px');
+    expect('brand: the panel starts below it', (await box(page, '[data-quire-sidebar]')).top, 52);
+    const entry = await box(page, '[data-quire-section-bar] a');
+    expect('brand: the section bar\'s entries start below it', entry.top >= 52, true);
+    await page.done();
+  }
+
+  // Two named landmarks, and the keyboard reaches the section bar, then the
+  // panel, then the article.
+  {
+    const page = await open(`${sections}/`);
+    expect('landmarks: the section bar and the panel are named apart', await page.$$eval('[data-quire-section-bar] nav, [data-quire-sidebar] nav', (navs) => navs.map((nav) => nav.getAttribute('aria-label')).join('|')), 'Sections|Start');
+    const regions = [];
+    for (let step = 0; step < 24; step += 1) {
+      await page.keyboard.press('Tab');
+      const region = await page.evaluate(() => {
+        const element = document.activeElement;
+        if (element.closest('[data-quire-section-bar]')) return 'bar';
+        if (element.closest('[data-quire-sidebar], [data-quire-resize]')) return 'panel';
+        if (element.closest('main')) return 'article';
+        return null;
+      });
+      if (region && regions.at(-1) !== region) regions.push(region);
+    }
+    expect('keyboard: the order of the columns', regions.slice(0, 3).join(' → '), 'bar → panel → article');
+    await page.done();
+  }
+
+  // Without the section bar, the shell is today's.
+  {
+    const page = await open('/fixtures/shell/');
+    expect('without the section bar: none renders', (await page.$('[data-quire-section-bar]')) === null, true);
+    expect('without the section bar: the frame', await page.$eval('[data-quire-frame]', (frame) => frame.dataset.quireFrame), 'sidebar brand');
+    expect('without the section bar: the columns', (await columns(page)).join(' '), '256px 936px 248px');
+    expect('without the section bar: the header starts after the sidebar', await headerMargin(page), '256px');
+    const brand = await box(page, '[data-quire-sidebar-brand]');
+    expect('without the section bar: the brand heads the sidebar', JSON.stringify([brand.left, brand.top, brand.width]), '[0,0,255]');
+    await page.done();
+  }
+
+  // On a phone the section bar stays hidden for now; the panel is the drawer.
+  {
+    const page = await open(`${sections}/install/`, { width: 375 });
+    expect('phone: the section bar is hidden', await page.$eval('[data-quire-section-bar]', (element) => getComputedStyle(element).display), 'none');
+    expect('phone: the page fits', await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+    await page.done();
+  }
+
+  if (problems.length) throw new Error(`check-sections:\n${problems.map((problem) => `  ${problem}`).join('\n')}`);
+}

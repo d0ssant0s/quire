@@ -55,6 +55,7 @@
   /* Layout. */
   --quire-header: 52px;
   --quire-sidebar-width: 256px;
+  --quire-section-bar-width: 80px;
   --quire-measure: 44rem;
   --quire-radius: 10px;
 }

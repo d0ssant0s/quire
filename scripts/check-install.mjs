@@ -169,7 +169,8 @@ import '../styles/site.css';
   // layout, with a labels object, navigation and contents from the page's
   // headings, copy controls, the reading components with navTrail and
   // navNeighbours imported by their .ts path, and an MDX page with a diagram,
-  // which Sätteri draws and unified leaves as code.
+  // which Sätteri draws and unified leaves as code; and a page with the section
+  // bar and the section panel.
   const docsShell = site('docs-shell', {
     config: 'quire(), mermaid(), mdx()',
     imports: "import mdx from '@astrojs/mdx';\nimport mermaid from '@d0ssant0s/quire/mermaid';\n",
@@ -232,6 +233,33 @@ const de: QuireLabels = { locale: 'de', shell: { skip: 'Zum Inhalt springen' } }
       {headings.length > 0 && <Contents slot="rail" headings={headings} tree />}
     </Page>
     <ArticleControls />
+  </body>
+</html>
+`,
+      // The section bar and the section panel, from the same kind of tree.
+      'src/pages/sections.astro': `---
+import type { NavItem } from '@d0ssant0s/quire';
+import Header from '@d0ssant0s/quire/components/Header.astro';
+import Page from '@d0ssant0s/quire/components/Page.astro';
+import SectionBar from '@d0ssant0s/quire/components/SectionBar.astro';
+import Sidebar from '@d0ssant0s/quire/components/Sidebar.astro';
+import '../styles/site.css';
+
+const sections: NavItem[] = [
+  { label: 'Home', href: '/' },
+  { label: 'Guide', items: [{ label: 'Sections', href: '/sections/' }] },
+];
+const current = Astro.url.pathname;
+---
+<html lang="en">
+  <body>
+    <Page>
+      <Header slot="header" menu><a href="/" data-quire-brand>Shell docs</a></Header>
+      <a slot="brand" href="/">Shell docs</a>
+      <SectionBar slot="section-bar" items={sections} current={current} />
+      <Sidebar slot="sidebar" items={sections} current={current} section />
+      <h1>Sections</h1>
+    </Page>
   </body>
 </html>
 `,
@@ -363,6 +391,14 @@ const kept = true;
       ['PageNav links to the previous page with its own text', /<a href="\/"[^>]*rel="prev"/.test(html) && html.includes('Zurück')],
     ];
     for (const [what, ok] of shell) if (!ok) fail(`the page shell installed from node_modules: ${what} is missing`);
+    const sections = readFileSync(join(docsShell, 'dist/sections/index.html'), 'utf8');
+    const sectionNavigation = [
+      ['Page frames the section bar, the panel and the brand', sections.includes('data-quire-frame="section-bar sidebar brand"')],
+      ['SectionBar is a landmark named Sections', /<nav data-quire-section-nav aria-label="Sections"/.test(sections)],
+      ['SectionBar marks the current section', /<a href="\/sections\/" title="Guide" aria-current="true"/.test(sections)],
+      ['Sidebar with section shows the current section under its name', /<nav data-quire-nav[^>]*aria-label="Guide"/.test(sections)],
+    ];
+    for (const [what, ok] of sectionNavigation) if (!ok) fail(`section navigation installed from node_modules: ${what} is missing`, sections.slice(sections.indexOf('<body'), sections.indexOf('<h1')));
     if (!/<figure class="quire-diagram" data-quire-diagram="flowchart"><svg /.test(html)) fail('mermaid() under Sätteri: the MDX mermaid block was not drawn as SVG', article(html));
     if (!html.includes('data-language="js"')) fail('mermaid() under Sätteri: the MDX js block is no longer highlighted code');
   }

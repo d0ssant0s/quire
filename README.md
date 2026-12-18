@@ -27,6 +27,9 @@ are only on `main`:
 - translated built-in text through a `labels` object, described in
   [docs/localization.md](docs/localization.md).
 
+Section navigation, a section bar beside a section panel on a desktop, is
+available since 0.10.3. Until that release is tagged, it is only on `main`.
+
 quire's documentation is a site built with quire: the example in
 `examples/basic`. It covers installing, composing a page, theming, every
 component with a working example and copyable code, search, the glossary,
@@ -120,8 +123,9 @@ import ThemeScript from '@d0ssant0s/quire/components/ThemeScript.astro';
 | `Header` | The sticky header: a menu button when `menu` is set, the default slot for the site's name and links, an `end` slot for controls such as search, and the theme switch. It starts with a skip link to `<main>`, the first stop for a keyboard (`skip` sets its text, `false` drops it; `skipTo` names the target id, default `quire-main`) |
 | `SkipLink` | The skip link on its own (`text`, `target`), for a site without `Header`; put it first in `<body>` |
 | `ThemeSwitch` | Steps through the system scheme, light and dark, and remembers a pinned choice; the header includes it |
-| `Page` | The grid: a `sidebar` slot, the article, and a `rail` slot that appears once there is room; `wide` gives the article the whole width. `main` passes attributes to `<main>`, whose id defaults to `quire-main`; `storage` is the prefix of the sidebar width's key. A `Header` in the `header` slot is framed, and a `brand` slot heads the sidebar; see below |
-| `Sidebar` | Section navigation from a tree of `NavItem` links and groups, marking the current page and scrolling it into view; groups the reader opens or closes stay so for the browser session. `label` names it above the tree and for screen readers; `heading={false}` keeps the name for screen readers only |
+| `Page` | The grid: a `sidebar` slot, the article, and a `rail` slot that appears once there is room; `wide` gives the article the whole width. `main` passes attributes to `<main>`, whose id defaults to `quire-main`; `storage` is the prefix of the sidebar width's key. A `Header` in the `header` slot is framed, and a `brand` slot heads the sidebar; see below. A `SectionBar` in the `section-bar` slot turns on section navigation (since 0.10.3) |
+| `Sidebar` | Section navigation from a tree of `NavItem` links and groups, marking the current page and scrolling it into view; groups the reader opens or closes stay so for the browser session. `label` names it above the tree and for screen readers; `heading={false}` keeps the name for screen readers only. With `section` it is the section panel: the current page's section alone, under the section's name (since 0.10.3) |
+| `SectionBar` | The section bar: an entry for each top-level `NavItem`, its icon above a label of up to two lines, linking to the section's first page and marking the current section; a navigation landmark named `label`, by default "Sections". Since 0.10.3 |
 | `Contents` | The page's headings, from Astro's Markdown headings, marking the one being read; `tree` nests them in branches that open as the reader reaches them, for long pages |
 | `NarrowContents` | The same headings in a compact disclosure for the top of the article, shown only below the width where the rail appears; a choice or Escape closes it. Give it the rail's `minDepth` and `maxDepth` |
 | `ArticleControls` | Copy buttons on the articles a site selects: a heading's address and a code block's exact text, announced through a polite status region |
@@ -157,6 +161,34 @@ back. On a phone the header spans the window and the sidebar slides in beneath
 it. A `Header` placed before `Page` instead spans the window above the shell.
 The header draws no bottom edge in either case: the page beneath it has the
 same background.
+
+Section navigation is opt-in. Put a `SectionBar` in `Page`'s `section-bar`
+slot and give the `sidebar` slot a `Sidebar` with `section`, both from the
+same tree:
+
+```astro
+<Page>
+  <Header slot="header" menu><a href="/" data-quire-brand>My docs</a></Header>
+  <a slot="brand" href="/">My docs</a>
+  <SectionBar slot="section-bar" items={sections} current={Astro.url.pathname} />
+  <Sidebar slot="sidebar" items={sections} current={Astro.url.pathname} section />
+  <article class="quire-prose"><slot /></article>
+</Page>
+```
+
+Each top-level item becomes a section bar entry that links to the first page
+of its section, in document order, and the entry holding the current page
+carries `aria-current`. The section panel beside it holds only the tree of
+that section, headed by its name, with the sidebar's rows; breadcrumbs and
+`PageNav` still derive from the whole tree. On a page whose link stands at the
+top level, such as a changelog, the panel renders nothing and the article takes
+its column. On a desktop the section bar is a column of fixed width
+(`--quire-section-bar-width`, 80px) before the panel; the resize handle sizes
+the panel alone, with the sidebar's stored width and limits, and in a framed
+shell the `brand` slot heads the section bar and the panel together. Keyboard
+focus runs through the section bar, then the panel, then the article. Below
+the desktop width the section bar is hidden for now and the panel is the
+drawer. A page without a `SectionBar` keeps the single sidebar.
 
 On a desktop the menu button shows a panel icon that closes the sidebar, or
 opens it once collapsed; Ctrl+B, or Cmd+B on a Mac, presses it except while

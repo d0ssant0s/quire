@@ -8,6 +8,7 @@ import type { NavItem } from '../types';
 import Eyebrow from './Eyebrow.astro';
 import NavIcon from './NavIcon.astro';
 import NavList from './NavList.astro';
+import { navSection } from './reading';
 
 interface Props {
   items: NavItem[];
@@ -21,16 +22,27 @@ interface Props {
   storage?: string;
   /** Show the label above the navigation; `false` leaves it to screen readers, as for a tree of the whole site under the site's name. */
   heading?: boolean;
+  /** Show only the current page's section, as the section panel beside a SectionBar; `label` and `icon` then default to the section's. */
+  section?: boolean;
   /** The site's text, as docs/localization.md describes. */
   labels?: QuireLabels;
 }
-const { items, current, label = resolve(shellLabels, Astro.props.labels?.shell).sections, icon, storage = 'quire', heading = true } = Astro.props;
+const { items, current, storage = 'quire', heading = true, section = false } = Astro.props;
+const group = section ? (current === undefined ? undefined : navSection(items, current)) : undefined;
+const tree = section ? (group?.items ?? []) : items;
+const label = Astro.props.label ?? group?.label ?? resolve(shellLabels, Astro.props.labels?.shell).sections;
+const icon = Astro.props.icon ?? group?.icon;
+// A group's key in session storage is its path from the top of the tree, so a
+// section panel keeps the groups the full tree opened, and the reverse.
+const path = group ? `/${group.label}` : '';
 ---
 
-<nav data-quire-nav data-quire-storage={storage} class="px-[12px] pt-[12px] pb-8" aria-label={label}>
-  {heading && <Eyebrow class="gap-[8px]">{icon && <NavIcon svg={icon} />}{label}</Eyebrow>}
-  <NavList items={items} current={current} />
-</nav>
+{(!section || tree.length > 0) && (
+  <nav data-quire-nav data-quire-storage={storage} class="px-[12px] pt-[12px] pb-8" aria-label={label}>
+    {heading && <Eyebrow class="gap-[8px]">{icon && <NavIcon svg={icon} />}{label}</Eyebrow>}
+    <NavList items={tree} current={current} path={path} />
+  </nav>
+)}
 
 <script>
   const nav = document.querySelector<HTMLElement>('[data-quire-nav]');

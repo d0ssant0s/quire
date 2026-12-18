@@ -1,0 +1,16 @@
+---
+// One page for every link in the section bar fixture's tree.
+import type { NavItem } from '@d0ssant0s/quire';
+import Sections from '../../../fixtures/layouts/Sections.astro';
+import { tree } from '../../../fixtures/sections';
+
+export function getStaticPaths() {
+  const links = (items: NavItem[]): { label: string; href: string }[] => items.flatMap((item) => (item.items ? links(item.items) : [item]));
+  return links(tree).map(({ label, href }) => ({
+    params: { page: href.replace(/^\/fixtures\/sections\/?/, '').replace(/\/$/, '') || undefined },
+    props: { title: label },
+  }));
+}
+const { title } = Astro.props;
+---
+<Sections title={title} />

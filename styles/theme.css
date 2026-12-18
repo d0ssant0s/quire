@@ -75,12 +75,20 @@
 /* Page's frame around a header in its `header` slot: on a desktop the sidebar
    fills the window's height, so the header starts at the sidebar's edge, and
    the site's name moves from the header to the top of the sidebar. A
-   collapsed sidebar gives the header its width and its name back. The rules
+   collapsed sidebar gives the header its width and its name back. With the
+   section bar, the header starts after it, and after the section panel too
+   while the panel shows. The rules
    sit outside every layer, so they win over the utilities a site gives its
    header and name, such as a flex display. */
 @media (min-width: 64rem) {
   :root:not([data-sidebar-collapsed]) [data-quire-frame~='sidebar'] > header {
     margin-left: var(--quire-sidebar-width);
+  }
+  [data-quire-frame~='section-bar'] > header {
+    margin-left: var(--quire-section-bar-width);
+  }
+  :root:not([data-sidebar-collapsed]) [data-quire-frame~='section-bar'][data-quire-frame~='sidebar'] > header {
+    margin-left: calc(var(--quire-section-bar-width) + var(--quire-sidebar-width));
   }
   :root:not([data-sidebar-collapsed]) [data-quire-frame~='brand'] > header [data-quire-brand] {
     display: none;
@@ -98,10 +106,10 @@
     scroll-padding-top: calc(var(--quire-header) + 16px);
   }
   /* Scrollbars are a 6px rounded thumb on a track that shows nothing. The page,
-     the sidebar and the rail hide their thumb at rest, so no bar runs down the
-     window. Page marks each of them with data-quire-scrolling while it scrolls
-     and the sidebar and the rail with data-quire-hovering while a mouse is
-     over them, and the thumb shows while either mark is there. A thumb under
+     the section bar, the sidebar and the rail hide their thumb at rest, so no
+     bar runs down the window. Page marks each of them with data-quire-scrolling
+     while it scrolls and the three panels with data-quire-hovering while a
+     mouse is over them, and the thumb shows while either mark is there. A thumb under
      the pointer shows and darkens. The lane stays reserved, so showing a thumb
      moves nothing. Scrolling itself is the browser's: the thumb is still
      dragged, and the wheel, touch and keys scroll as before.
@@ -119,11 +127,13 @@
     --_quire-scrollbar-thumb: var(--quire-scrollbar);
   }
   :root,
+  [data-quire-section-bar],
   [data-quire-sidebar],
   [data-quire-rail] {
     --_quire-scrollbar-thumb: transparent;
   }
   :root[data-quire-scrolling],
+  [data-quire-section-bar]:is([data-quire-scrolling], [data-quire-hovering]),
   [data-quire-sidebar]:is([data-quire-scrolling], [data-quire-hovering]),
   [data-quire-rail]:is([data-quire-scrolling], [data-quire-hovering]) {
     --_quire-scrollbar-thumb: var(--quire-scrollbar);

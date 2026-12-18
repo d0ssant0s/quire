@@ -93,6 +93,9 @@ renders something.
 | `storage` | `'quire'` | Prefix of the key `<storage>-sidebar-width` |
 | `class`, `labels` | | More classes for the shell; the resize handle's name |
 
+A `SectionBar` in the `section-bar` slot turns on section navigation; see
+[SectionBar](#sectionbar).
+
 A `Header` in the `header` slot is framed. On a desktop the sidebar fills the
 window's height on its own surface, the header starts at its edge, and the
 `brand` slot heads it. Collapsing the sidebar gives the header its full width
@@ -120,10 +123,66 @@ current page, opens the groups that hold it and scrolls it into view.
 | `label` | `'Sections'` | The navigation's name, above it and for screen readers |
 | `heading` | `true` | `false` keeps the name for screen readers only, as this site does |
 | `icon` | | An icon before the label, as a group's `icon` |
+| `section` | `false` | Show only the current page's section, as the section panel beside a `SectionBar`; `label` and `icon` then default to the section's. Since 0.10.3 |
 | `storage`, `labels` | | As for the other components |
 
 One title too long for its row ends in an ellipsis and stays whole in the
 link's `title` and accessible name.
+
+## SectionBar
+
+Section navigation, since 0.10.3: a narrow section bar lists the top-level
+sections of the tree, and the section panel beside it holds only the current
+section's tree. Turn it on by putting a `SectionBar` in `Page`'s
+`section-bar` slot and giving the `sidebar` slot a `Sidebar` with `section`,
+both from the same tree. A page without a `SectionBar` keeps the single
+sidebar.
+
+```astro
+---
+import Header from '@d0ssant0s/quire/components/Header.astro';
+import Page from '@d0ssant0s/quire/components/Page.astro';
+import SectionBar from '@d0ssant0s/quire/components/SectionBar.astro';
+import Sidebar from '@d0ssant0s/quire/components/Sidebar.astro';
+import { sections } from '../site';
+
+const current = Astro.url.pathname;
+---
+<Page>
+  <Header slot="header" menu><a href="/" data-quire-brand>My docs</a></Header>
+  <a slot="brand" href="/">My docs</a>
+  <SectionBar slot="section-bar" items={sections} current={current} />
+  <Sidebar slot="sidebar" items={sections} current={current} section />
+  <article class="quire-prose"><slot /></article>
+</Page>
+```
+
+| Prop | Default | |
+| --- | --- | --- |
+| `items` | | The `NavItem` tree; each top-level item is an entry |
+| `current` | | The current page's `href`, written as the items write it |
+| `label` | `'Sections'` | The landmark's name for screen readers |
+| `labels` | | As for the other components |
+
+Each entry shows its item's icon above a label of up to two lines, or the
+label alone when the item has no icon, and links to the first page of its
+section in document order. A group with no links has no entry. The entry
+holding the current page carries `aria-current`, and the panel shows that
+section's tree under its name, with the sidebar's rows, its remembered groups
+and the current page scrolled into view. On a page whose link stands at the
+top level, such as a changelog, the panel renders nothing and the article
+takes its column. `navSection(items, current)` and `navFirst(item)`, from
+`@d0ssant0s/quire/components/reading.ts`, give the current section and a
+section's first page for a site's own use.
+
+On a desktop the section bar is a column of fixed width,
+`--quire-section-bar-width` (80px), before the panel. The resize handle sizes
+the panel alone, with the sidebar's stored width and limits, and in a framed
+shell the `brand` slot heads the section bar and the panel together. The
+section bar is a navigation landmark of its own, and keyboard focus runs
+through it, then the panel, then the article. Below the desktop width the
+section bar is hidden for now and the panel is the drawer.
+`/fixtures/sections/` in the example shows it.
 
 ## Contents and NarrowContents
 

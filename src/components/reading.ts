@@ -1,6 +1,6 @@
-// The data the reading components take, and two helpers that derive a page's
-// breadcrumb trail and its neighbours from the same NavItem tree Sidebar
-// draws, so the three never disagree about where a page sits.
+// The data the reading components take, and the helpers that derive a page's
+// breadcrumb trail, its neighbours and its section from the same NavItem tree
+// Sidebar and SectionBar draw, so they never disagree about where a page sits.
 import type { NavItem } from '../types';
 
 /**
@@ -77,4 +77,21 @@ export function navNeighbours(items: NavItem[], current: string): { previous?: P
   if (index < 0) return {};
   const link = (item: NavLink | undefined): PageLink | undefined => item && { label: item.label, href: item.href };
   return { previous: link(flat[index - 1]), next: link(flat[index + 1]) };
+}
+
+const holds = (item: NavItem, current: string): boolean => (item.items ? item.items.some((child) => holds(child, current)) : item.href === current);
+
+/**
+ * The top-level item that holds the current page, as the section bar marks it
+ * and the section panel shows it: a group, or the page's own link when it
+ * stands at the top level. Undefined when no link in the tree is the current
+ * page. `current` is compared with the links' `href` exactly.
+ */
+export function navSection(items: NavItem[], current: string): NavItem | undefined {
+  return items.find((item) => holds(item, current));
+}
+
+/** The first link in document order under an item, or the item itself when it is a link; undefined for a group with no links. */
+export function navFirst(item: NavItem): string | undefined {
+  return item.items ? links(item.items)[0]?.href : item.href;
 }

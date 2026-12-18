@@ -25,6 +25,14 @@
 // arrow keys once focused, between 208px and what leaves the article 640px.
 // A double-click or Enter returns it to its standard width. The width is kept
 // under `<storage>-sidebar-width`, which ThemeScript restores before paint.
+//
+// A SectionBar in the `section-bar` slot turns on section navigation: on a
+// desktop the section bar is a column of fixed width before the sidebar,
+// which then holds the section panel, and the handle sizes the panel alone.
+// Framed, the section bar runs the window's full height like the sidebar, and
+// the `brand` slot heads the section bar and the panel together. A page whose
+// panel renders nothing keeps the section bar and gives the article the room.
+// Below lg the section bar is hidden and the panel is the phone's drawer.
 import type { HTMLAttributes } from 'astro/types';
 import { resolve, shellLabels, type QuireLabels } from '../labels';
 
@@ -47,14 +55,31 @@ const { class: mainClass, id: mainId = 'quire-main', ...mainAttributes } = main;
 // Astro counts a slot as filled when its content is conditional and renders
 // nothing, so a column is decided by what the slot renders.
 const filled = async (name: string) => (Astro.slots.has(name) ? (await Astro.slots.render(name)).trim() : '');
+const barHtml = await filled('section-bar');
 const sidebarHtml = await filled('sidebar');
 const railHtml = wide ? '' : await filled('rail');
-const sidebar = sidebarHtml !== '';
+const bar = barHtml !== '';
+// Sidebar's script comes with it even when it renders no navigation, as a
+// section panel on a page without a section does, so beside the section bar
+// the panel counts only when it renders more than scripts.
+const scriptless = (html: string) => html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '').trim();
+const sidebar = (bar ? scriptless(sidebarHtml) : sidebarHtml) !== '';
 const rail = railHtml !== '';
 const framed = Astro.slots.has('header');
 const brand = framed && sidebar && Astro.slots.has('brand');
-const frame = [sidebar && 'sidebar', brand && 'brand'].filter(Boolean).join(' ');
-const columns = sidebar
+const frame = [bar && 'section-bar', sidebar && 'sidebar', brand && 'brand'].filter(Boolean).join(' ');
+// With the section bar, the grid gains its column first; a collapsed panel
+// leaves the section bar in place.
+const barColumns = sidebar
+  ? rail
+    ? 'lg:grid-cols-[var(--quire-section-bar-width)_var(--quire-sidebar-width)_minmax(0,1fr)] xl:grid-cols-[var(--quire-section-bar-width)_var(--quire-sidebar-width)_minmax(0,1fr)_248px] lg:sidebar-collapsed:grid-cols-[var(--quire-section-bar-width)_minmax(0,1fr)] xl:sidebar-collapsed:grid-cols-[var(--quire-section-bar-width)_minmax(0,1fr)_248px]'
+    : 'lg:grid-cols-[var(--quire-section-bar-width)_var(--quire-sidebar-width)_minmax(0,1fr)] lg:sidebar-collapsed:grid-cols-[var(--quire-section-bar-width)_minmax(0,1fr)]'
+  : rail
+    ? 'lg:grid-cols-[var(--quire-section-bar-width)_minmax(0,1fr)] xl:grid-cols-[var(--quire-section-bar-width)_minmax(0,1fr)_248px]'
+    : 'lg:grid-cols-[var(--quire-section-bar-width)_minmax(0,1fr)]';
+const columns = bar
+  ? barColumns
+  : sidebar
   ? rail
     ? 'lg:grid-cols-[var(--quire-sidebar-width)_minmax(0,1fr)] xl:grid-cols-[var(--quire-sidebar-width)_minmax(0,1fr)_248px] lg:sidebar-collapsed:grid-cols-[minmax(0,1fr)] xl:sidebar-collapsed:grid-cols-[minmax(0,1fr)_248px]'
     : 'lg:grid-cols-[var(--quire-sidebar-width)_minmax(0,1fr)] lg:sidebar-collapsed:grid-cols-[minmax(0,1fr)]'
@@ -64,7 +89,9 @@ const columns = sidebar
 // The panels do not count towards the shell's height (see `hold`), so the shell
 // keeps the least height they gave it: a short article leaves whatever follows
 // the shell below the panels' foot, as it did when they sized the shell.
-const height = sidebar
+const height = bar
+  ? 'lg:min-h-[calc(100vh-var(--quire-header))]'
+  : sidebar
   ? rail
     ? 'lg:min-h-[calc(100vh-var(--quire-header))] lg:sidebar-collapsed:min-h-0 xl:sidebar-collapsed:min-h-[calc(100vh-var(--quire-header))]'
     : 'lg:min-h-[calc(100vh-var(--quire-header))] lg:sidebar-collapsed:min-h-0'
@@ -92,21 +119,34 @@ const drawer = [
   'motion-safe:[transition:translate_180ms,visibility_0s_180ms]',
   'sidebar-open:visible sidebar-open:translate-x-0 sidebar-open:shadow-xl motion-safe:sidebar-open:[transition:translate_180ms]',
 ];
-// The sidebar and its resize handle share the first cell, so the handle sits on
-// the sidebar's edge.
-const column = 'lg:-mb-[100vh] lg:col-start-1 lg:row-start-1 lg:visible lg:sticky lg:z-auto lg:w-auto lg:translate-x-0 lg:border-r lg:border-line lg:transition-none lg:sidebar-open:shadow-none lg:sidebar-collapsed:hidden';
+// The sidebar and its resize handle share the first cell, or the second after
+// the section bar, so the handle sits on the sidebar's edge.
+const sidebarStart = bar ? 'lg:col-start-2' : 'lg:col-start-1';
+const column = `lg:-mb-[100vh] ${sidebarStart} lg:row-start-1 lg:visible lg:sticky lg:z-auto lg:w-auto lg:translate-x-0 lg:border-r lg:border-line lg:transition-none lg:sidebar-open:shadow-none lg:sidebar-collapsed:hidden`;
+// With the section bar, the brand is a cell of its own over the header's row,
+// across the section bar and the panel; the panel then starts below it, and
+// the section bar keeps its entries below the header's row whatever heads it.
+const raise = framed && !(bar && brand);
+const barColumn = [
+  side, hold, 'sticky hidden border-r border-line bg-sidebar lg:col-start-1 lg:row-start-1 lg:block',
+  framed && [fullHeight, 'pt-(--quire-header)'],
+];
 ---
 
 <div data-quire-frame={framed ? frame : undefined} class="contents">
   {framed && <slot name="header" />}
   <div data-quire-shell class:list={['grid grid-cols-[minmax(0,1fr)]', columns, height, className]}>
+    {bar && brand && (
+      <div data-quire-sidebar-brand class="sticky top-0 z-2 col-span-2 col-start-1 row-start-1 -mt-(--quire-header) -mb-[100vh] hidden h-(--quire-header) items-center gap-2 self-start border-r border-line bg-sidebar px-[20px] lg:flex lg:sidebar-collapsed:hidden"><slot name="brand" /></div>
+    )}
+    {bar && <div data-quire-section-bar class:list={barColumn}><Fragment set:html={barHtml} /></div>}
     {sidebar && (
       <div
         id="quire-sidebar"
         data-quire-sidebar
-        class:list={[side, drawer, column, framed && fullHeight]}
+        class:list={[side, drawer, column, raise && fullHeight]}
       >
-        {brand && (
+        {brand && !bar && (
           <div data-quire-sidebar-brand class="sticky top-0 z-1 hidden h-(--quire-header) items-center gap-2 bg-sidebar px-[20px] lg:flex"><slot name="brand" /></div>
         )}
         <Fragment set:html={sidebarHtml} />
@@ -122,8 +162,8 @@ const column = 'lg:-mb-[100vh] lg:col-start-1 lg:row-start-1 lg:visible lg:stick
         aria-label={text.resize}
         tabindex="0"
         class:list={[
-          'group sticky top-(--quire-header) lg:-mb-[100vh] z-40 hidden h-[calc(100vh-var(--quire-header))] w-2 translate-x-1/2 cursor-col-resize touch-none justify-self-end focus:outline-none lg:col-start-1 lg:row-start-1 lg:block lg:sidebar-collapsed:hidden',
-          framed && fullHeight,
+          `group sticky top-(--quire-header) lg:-mb-[100vh] z-40 hidden h-[calc(100vh-var(--quire-header))] w-2 translate-x-1/2 cursor-col-resize touch-none justify-self-end focus:outline-none ${sidebarStart} lg:row-start-1 lg:block lg:sidebar-collapsed:hidden`,
+          raise && fullHeight,
         ]}
       ><span class="absolute inset-y-0 left-1/2 w-[2px] -translate-x-1/2 group-hover:bg-line-strong group-focus-visible:bg-accent group-data-dragging:bg-accent"></span></div>
     )}
@@ -208,10 +248,10 @@ const column = 'lg:-mb-[100vh] lg:col-start-1 lg:row-start-1 lg:visible lg:stick
     report();
   }
 
-  // The page, the sidebar and the rail show their scrollbar thumb only while
-  // it is wanted, which theme.css reads from two marks. Each scroll marks its
-  // scroller with data-quire-scrolling, and the mark goes once it has rested
-  // for a moment; a mouse over the sidebar or the rail marks it with
+  // The page, the section bar, the sidebar and the rail show their scrollbar
+  // thumb only while it is wanted, which theme.css reads from two marks. Each
+  // scroll marks its scroller with data-quire-scrolling, and the mark goes once
+  // it has rested for a moment; a mouse over one of the three panels marks it with
   // data-quire-hovering until it leaves. The listeners are passive and only
   // mark; the browser does the scrolling.
   const rest = 700;
@@ -222,7 +262,7 @@ const column = 'lg:-mb-[100vh] lg:col-start-1 lg:row-start-1 lg:visible lg:stick
     timers.set(scroller, window.setTimeout(() => delete scroller.dataset.quireScrolling, rest));
   };
   addEventListener('scroll', () => mark(root), { passive: true });
-  for (const scroller of document.querySelectorAll<HTMLElement>('[data-quire-sidebar], [data-quire-rail]')) {
+  for (const scroller of document.querySelectorAll<HTMLElement>('[data-quire-section-bar], [data-quire-sidebar], [data-quire-rail]')) {
     scroller.addEventListener('scroll', () => mark(scroller), { passive: true });
     scroller.addEventListener('pointerenter', (event) => {
       if (event.pointerType === 'mouse') scroller.dataset.quireHovering = '';

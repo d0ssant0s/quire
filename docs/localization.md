@@ -48,7 +48,7 @@ therefore keep one object per language and pass it everywhere:
 
 | Component | Section it reads |
 |---|---|
-| `Header`, `SkipLink`, `Page`, `Sidebar`, `ThemeSwitch` | `shell` |
+| `Header`, `SkipLink`, `Page`, `Sidebar`, `SectionBar`, `ThemeSwitch` | `shell` |
 | `Contents`, `NarrowContents` | `contents` |
 | `ArticleControls` | `article` |
 | `Search.vue` | `search` |
@@ -68,8 +68,8 @@ words take other names.
 A text prop a component already had still wins over the labels object:
 `Search`'s `label` and `placeholder`, `GlossaryFilter`'s `label` and
 `placeholder`, `Header`'s `skip` (where `false` still leaves the skip link out),
-`SkipLink`'s `text`, `Sidebar`'s `label`, and the `label` of `Contents` and
-`NarrowContents`. The order is: the prop, then the labels object, then English.
+`SkipLink`'s `text`, and the `label` of `Sidebar`, `SectionBar`, `Contents`
+and `NarrowContents`. The order is: the prop, then the labels object, then English.
 
 A label that is not a non-empty string, or a plural object without `other`,
 is ignored and the English text is used instead. A malformed object therefore

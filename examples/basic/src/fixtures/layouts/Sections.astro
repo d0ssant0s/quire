@@ -1,0 +1,50 @@
+---
+// A test fixture, not part of the documentation: the framed shell with the
+// section bar turned on. Each top-level item of the tree is a section bar
+// entry; the section panel beside it shows the current page's section. The
+// Reference section's first page sits inside a group, one section's name
+// takes two lines, and Changelog is a top-level link without an icon, so its
+// page has no section panel. The tree is in fixtures/sections.ts, and
+// pages/fixtures/sections/[...page].astro builds a page for each link.
+import Contents from '@d0ssant0s/quire/components/Contents.astro';
+import Header from '@d0ssant0s/quire/components/Header.astro';
+import Page from '@d0ssant0s/quire/components/Page.astro';
+import SectionBar from '@d0ssant0s/quire/components/SectionBar.astro';
+import Sidebar from '@d0ssant0s/quire/components/Sidebar.astro';
+import ThemeScript from '@d0ssant0s/quire/components/ThemeScript.astro';
+import '../../styles/site.css';
+import { tree } from '../sections';
+
+interface Props { title: string }
+const { title } = Astro.props;
+const current = Astro.url.pathname;
+const headings = [
+  { depth: 2, slug: 'first', text: 'First' },
+  { depth: 2, slug: 'second', text: 'Second' },
+];
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>{title} · quire fixture</title>
+    <ThemeScript />
+  </head>
+  <body class="min-h-screen bg-bg text-fg">
+    <Page>
+      <Header slot="header" menu>
+        <a href="/" data-quire-brand class="flex items-center font-semibold">quire example</a>
+      </Header>
+      <a slot="brand" href="/" class="font-semibold">quire example</a>
+      <SectionBar slot="section-bar" items={tree} current={current} />
+      <Sidebar slot="sidebar" items={tree} current={current} section />
+      <h1 class="text-[30px] font-semibold">{title}</h1>
+      <article class="quire-prose mt-7">
+        <p>A page in the section bar fixture, with a link to its <a href="#first">first heading</a>.</p>
+        {headings.map((heading) => <><h2 id={heading.slug}>{heading.text}</h2><p>Some text under the heading.</p></>)}
+      </article>
+      <Contents slot="rail" headings={headings} />
+    </Page>
+  </body>
+</html>

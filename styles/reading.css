@@ -64,7 +64,7 @@
 }
 
 /* Print: the article alone, light, on the page's full width. The shell's
-   header, sidebar, rail, skip link, contents disclosure, search and copy
+   header, section bar, sidebar, rail, skip link, contents disclosure, search and copy
    controls are left out, and so are previous and next. Code wraps rather
    than running off the paper, a table is a table again rather than a
    scrolling frame, a diagram shrinks to the paper's width rather than
@@ -77,6 +77,7 @@
   :root[data-theme] { color-scheme: light; }
   header:has([data-quire-theme]),
   [data-quire-skip],
+  [data-quire-section-bar],
   [data-quire-sidebar],
   [data-quire-sidebar-brand],
   [data-quire-resize],

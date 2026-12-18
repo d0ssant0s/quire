@@ -6,7 +6,8 @@
 // glossary filter and definition dialog, and the Mermaid diagrams drawn at build
 // time and in the browser, and all of them with a site's localized labels. Then
 // the documentation site itself: every internal link and fragment resolves,
-// every page fits a phone, and no page reaches for the stand-in endpoint; and
+// every page fits a phone, and no page reaches for the stand-in endpoint; the
+// section bar and the section panel at desktop width (check-sections.mjs); and
 // the reading components, built and under `astro dev` (check-reading.mjs).
 //
 // The journeys that need a synthetic navigation, a stand-in endpoint or a
@@ -21,6 +22,7 @@ import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { checkReading, checkReadingInDev } from './check-reading.mjs';
+import { checkSections } from './check-sections.mjs';
 
 const site = new URL('../examples/basic/dist/', import.meta.url).pathname;
 const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json' };
@@ -1702,8 +1704,9 @@ for (const path of docs.keys()) {
   await page.close();
 }
 
-// The reading components, on the built site and under astro dev.
-for (const run of [() => checkReading(browser, base), () => checkReadingInDev(browser)]) {
+// The section bar and the section panel at desktop width (check-sections.mjs);
+// the reading components, on the built site and under astro dev.
+for (const run of [() => checkSections(browser, base), () => checkReading(browser, base), () => checkReadingInDev(browser)]) {
   try {
     await run();
   } catch (error) {
@@ -1781,4 +1784,4 @@ if (problems.length) {
   for (const problem of problems) console.error(`check-browser: ${problem}`);
   process.exit(1);
 }
-console.log(`check-browser: themes, code, shell, menu, theme switch, sidebar, contents tree, navigation style, narrow screens and focus, search (endpoint, source, site-driven, and Pagefind built and under astro dev), glossary filter and definition, copy controls, tables, source lines, diagrams, localized labels, reading components (built and under astro dev), and ${docs.size} documentation pages with their links ok`);
+console.log(`check-browser: themes, code, shell, menu, theme switch, sidebar, contents tree, navigation style, narrow screens and focus, section bar and section panel, search (endpoint, source, site-driven, and Pagefind built and under astro dev), glossary filter and definition, copy controls, tables, source lines, diagrams, localized labels, reading components (built and under astro dev), and ${docs.size} documentation pages with their links ok`);

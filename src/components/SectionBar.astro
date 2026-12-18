@@ -1,0 +1,46 @@
+---
+// The section bar: one entry for each top-level item of the site's NavItem
+// tree, its icon above a label of up to two lines, or the label alone. Each
+// entry links to the first page of its section, so following it always opens
+// a page the section panel lists, and the entry holding the current page is
+// marked with aria-current. Put it in Page's `section-bar` slot and give the
+// `sidebar` slot a Sidebar with `section`, which shows that section's tree.
+import { resolve, shellLabels, type QuireLabels } from '../labels';
+import type { NavItem } from '../types';
+import { navFirst, navSection } from './reading';
+
+interface Props {
+  items: NavItem[];
+  /** The current page's href, as the items write it. */
+  current?: string;
+  /** The landmark's name for screen readers; defaults to `labels.shell.sections`, then "Sections". */
+  label?: string;
+  /** The site's text, as docs/localization.md describes. */
+  labels?: QuireLabels;
+}
+const { items, current, label = resolve(shellLabels, Astro.props.labels?.shell).sections } = Astro.props;
+const active = current === undefined ? undefined : navSection(items, current);
+// A group with no links has no first page, so it has no entry.
+const entries = items.flatMap((item) => {
+  const href = navFirst(item);
+  return href === undefined ? [] : [{ item, href }];
+});
+---
+
+<nav data-quire-section-nav aria-label={label} class="px-[4px] py-[8px]">
+  <ul class="flex flex-col gap-[4px]">
+    {entries.map(({ item, href }) => (
+      <li>
+        <a
+          href={href}
+          title={item.label}
+          aria-current={item === active ? 'true' : undefined}
+          class="flex flex-col items-center gap-[4px] rounded-[8px] px-[2px] py-[8px] text-center text-[12px] leading-[16px] text-muted hover:bg-subtle hover:text-fg aria-[current=true]:bg-accent-soft aria-[current=true]:font-medium aria-[current=true]:text-accent"
+        >
+          {item.icon && <span aria-hidden="true" class="flex size-[20px] shrink-0 [&>svg]:size-full" set:html={item.icon} />}
+          <span class="line-clamp-2 w-full break-words hyphens-auto">{item.label}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</nav>
