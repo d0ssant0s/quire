@@ -12,6 +12,7 @@ import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
 import * as playwright from 'playwright';
+import { checkSectionDrawer } from './check-section-drawer.mjs';
 
 const site = new URL('../examples/basic/dist/', import.meta.url).pathname;
 if (!existsSync(join(site, 'index.html'))) {
@@ -109,6 +110,11 @@ async function journeys(name, browser) {
   expect('Escape closes the sidebar', await has(phone, 'data-sidebar-open'), false);
   expect('Escape returns focus to the menu', await phone.evaluate(() => document.activeElement?.hasAttribute('data-quire-menu')), true);
   await close(phone);
+  try {
+    await checkSectionDrawer(browser, base);
+  } catch (error) {
+    problems.push(`${name}: ${error.message}`);
+  }
 
   // Diagrams: static SVG from the build, and mermaid.js drawing the rest in this engine.
   const diagrams = await open({ path: '/diagrams/' });

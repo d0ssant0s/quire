@@ -192,8 +192,11 @@ a framed shell the `brand` slot heads the section bar and the panel together.
 The section bar is a navigation landmark of its own, and keyboard focus runs
 through it, then the panel, then the article. Under the brand the section bar
 scrolls in a box that starts below it, so no entry hides behind the brand.
-Below the desktop width the section bar is hidden for now and the panel is the
-drawer.
+
+On a phone the menu button opens a drawer with the section bar beside the
+section panel and moves focus to the current page's link in the panel.
+On a top-level page the drawer holds the section bar alone and focus moves
+to that page's entry.
 `/fixtures/sections/` in the example shows it.
 
 ## Contents and NarrowContents

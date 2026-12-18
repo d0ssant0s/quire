@@ -58,9 +58,13 @@ const skipText = skip ?? text.skip;
   // with data-quire-no-panel, has nothing to collapse on a wide screen:
   // theme.css hides the button there, and neither it nor Ctrl+B does anything.
   const panelless = document.querySelector('[data-quire-no-panel]') !== null;
+  const sectionDrawer = document.getElementById('quire-section-drawer');
   const sync = () => {
     const open = wide.matches ? !root.hasAttribute('data-sidebar-collapsed') : root.hasAttribute('data-sidebar-open');
-    for (const button of buttons) button.setAttribute('aria-expanded', String(open));
+    for (const button of buttons) {
+      button.setAttribute('aria-expanded', String(open));
+      if (sectionDrawer) button.setAttribute('aria-controls', wide.matches ? 'quire-sidebar' : sectionDrawer.id);
+    }
   };
   const close = () => {
     root.removeAttribute('data-sidebar-open');
@@ -102,18 +106,24 @@ const skipText = skip ?? text.skip;
     buttons[0].click();
   });
 
-  // Focus follows the sidebar on a narrow screen, whatever opens or closes it:
-  // in to the current page's link on opening, and back to the menu button on
-  // closing if focus was in the sidebar. A click on the scrim drops focus on
-  // the page first, so focus on the body counts as the sidebar's too.
+  // On a phone, focus the current page in the panel, or its section bar
+  // entry if there is no panel. A click on the scrim drops focus on the
+  // page first, so focus on the body counts as the drawer's too.
   const sidebar = document.querySelector<HTMLElement>('[data-quire-sidebar]');
-  if (sidebar && buttons.length) {
+  const drawer = sectionDrawer ?? sidebar;
+  if (drawer && buttons.length) {
     const focusIn = () => {
-      const link = sidebar.querySelector<HTMLElement>('[aria-current=page]') ?? sidebar.querySelector<HTMLElement>('a, summary');
-      link?.focus({ preventScroll: true });
+      const nav = sidebar ?? drawer;
+      const current = sidebar ? '[aria-current=page]' : '[aria-current=true]';
+      const link = nav.querySelector<HTMLElement>(current) ?? nav.querySelector<HTMLElement>('a, summary');
+      // The reader may have closed a group around the current page.
+      if (sectionDrawer) {
+        for (const group of nav.querySelectorAll<HTMLDetailsElement>('details:not([open]):has([aria-current=page])')) group.open = true;
+      }
+      link?.focus({ preventScroll: !sectionDrawer });
     };
     const focusBack = () => {
-      const held = sidebar.contains(document.activeElement) || document.activeElement === document.body;
+      const held = drawer.contains(document.activeElement) || document.activeElement === document.body;
       if (held) buttons[0].focus();
     };
     new MutationObserver(() => {

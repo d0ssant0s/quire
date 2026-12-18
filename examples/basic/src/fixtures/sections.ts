@@ -10,7 +10,7 @@ export const tree: NavItem[] = [
     items: [
       { label: 'Overview', href: `${base}/` },
       { label: 'Install', href: `${base}/install/` },
-      { label: 'Advanced', collapsed: true, items: [{ label: 'Tuning', href: `${base}/tuning/` }] },
+      { label: 'Advanced', collapsed: true, items: [{ label: 'Tuning the build for a large documentation site', href: `${base}/tuning/` }] },
     ],
   },
   {

@@ -278,13 +278,5 @@ export async function checkSections(browser, base) {
     await page.done();
   }
 
-  // On a phone the section bar stays hidden for now; the panel is the drawer.
-  {
-    const page = await open(`${sections}/install/`, { width: 375 });
-    expect('phone: the section bar is hidden', await page.$eval('[data-quire-section-bar]', (element) => getComputedStyle(element).display), 'none');
-    expect('phone: the page fits', await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
-    await page.done();
-  }
-
   if (problems.length) throw new Error(`check-sections:\n${problems.map((problem) => `  ${problem}`).join('\n')}`);
 }

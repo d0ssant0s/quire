@@ -35,7 +35,7 @@
 // Framed, the section bar runs the window's full height like the sidebar, and
 // the `brand` slot heads the section bar and the panel together. A page whose
 // panel renders nothing keeps the section bar and gives the article the room.
-// Below lg the section bar is hidden and the panel is the phone's drawer.
+// Below lg the section bar and the panel slide in together as one drawer.
 import type { HTMLAttributes } from 'astro/types';
 import { resolve, shellLabels, type QuireLabels } from '../labels';
 
@@ -122,9 +122,16 @@ const fullHeight = 'lg:top-0 lg:-mt-(--quire-header) lg:h-screen';
 // moved away, so its links leave the tab order; the hiding waits for the slide
 // out to finish, and showing it is immediate so focus can move straight in.
 const drawer = [
-  'fixed left-0 z-25 w-[min(300px,86vw)] -translate-x-full invisible bg-sidebar',
+  'fixed left-0 z-25 -translate-x-full invisible bg-sidebar',
   'motion-safe:[transition:translate_180ms,visibility_0s_180ms]',
   'sidebar-open:visible sidebar-open:translate-x-0 sidebar-open:shadow-xl motion-safe:sidebar-open:[transition:translate_180ms]',
+];
+// With a section bar the drawer wraps both scroll boxes. On a desktop
+// lg:contents puts them back in the shell's grid as separate columns.
+const Drawer = bar ? 'div' : Fragment;
+const sectionDrawer = [
+  drawer, 'top-(--quire-header) flex lg:contents lg:visible lg:transition-none',
+  sidebar ? 'w-[min(calc(var(--quire-section-bar-width)+300px),86vw)]' : 'w-(--quire-section-bar-width)',
 ];
 // The sidebar and its resize handle share the first cell, or the second after
 // the section bar, so the handle sits on the sidebar's edge.
@@ -137,10 +144,10 @@ const raise = framed && !(bar && brand);
 // below it. Under the brand its scroll box starts below the brand instead, so
 // no entry, however it is scrolled to or focused, hides behind the brand's
 // cell; a collapsed panel hides the brand, and the bar rises again.
-const rise = [fullHeight, 'pt-(--quire-header)'];
+const rise = [fullHeight, 'lg:pt-(--quire-header)'];
 const riseCollapsed = 'lg:sidebar-collapsed:top-0 lg:sidebar-collapsed:-mt-(--quire-header) lg:sidebar-collapsed:h-screen lg:sidebar-collapsed:pt-(--quire-header)';
 const barColumn = [
-  side, hold, 'sticky hidden border-r border-line bg-sidebar lg:col-start-1 lg:row-start-1 lg:block',
+  side, 'w-(--quire-section-bar-width) shrink-0 border-r border-line bg-sidebar lg:sticky lg:-mb-[100vh] lg:col-start-1 lg:row-start-1',
   framed && (brand ? riseCollapsed : rise),
 ];
 ---
@@ -151,19 +158,21 @@ const barColumn = [
     {bar && brand && (
       <div data-quire-sidebar-brand class="sticky top-0 z-2 col-span-2 col-start-1 row-start-1 -mt-(--quire-header) -mb-[100vh] hidden h-(--quire-header) items-center gap-2 self-start border-r border-line bg-sidebar px-[20px] lg:flex lg:sidebar-collapsed:hidden"><slot name="brand" /></div>
     )}
-    {bar && <div data-quire-section-bar class:list={barColumn}><Fragment set:html={barHtml} /></div>}
-    {sidebar && (
-      <div
-        id="quire-sidebar"
-        data-quire-sidebar
-        class:list={[side, drawer, column, raise && fullHeight]}
-      >
-        {brand && !bar && (
-          <div data-quire-sidebar-brand class="sticky top-0 z-1 hidden h-(--quire-header) items-center gap-2 bg-sidebar px-[20px] lg:flex"><slot name="brand" /></div>
-        )}
-        <Fragment set:html={sidebarHtml} />
-      </div>
-    )}
+    <Drawer id="quire-section-drawer" class:list={sectionDrawer}>
+      {bar && <div data-quire-section-bar class:list={barColumn}><Fragment set:html={barHtml} /></div>}
+      {sidebar && (
+        <div
+          id="quire-sidebar"
+          data-quire-sidebar
+          class:list={[side, bar ? 'min-w-0 flex-1 bg-sidebar' : [drawer, 'w-[min(300px,86vw)]'], column, raise && fullHeight]}
+        >
+          {brand && !bar && (
+            <div data-quire-sidebar-brand class="sticky top-0 z-1 hidden h-(--quire-header) items-center gap-2 bg-sidebar px-[20px] lg:flex"><slot name="brand" /></div>
+          )}
+          <Fragment set:html={sidebarHtml} />
+        </div>
+      )}
+    </Drawer>
     {sidebar && (
       <div
         data-quire-resize
@@ -179,7 +188,7 @@ const barColumn = [
         ]}
       ><span class="absolute inset-y-0 left-1/2 w-[2px] -translate-x-1/2 group-hover:bg-line-strong group-focus-visible:bg-accent group-data-dragging:bg-accent"></span></div>
     )}
-    {sidebar && <div data-quire-scrim class="fixed inset-x-0 top-(--quire-header) bottom-0 z-24 hidden bg-black/30 sidebar-open:block lg:sidebar-open:hidden"></div>}
+    {(bar || sidebar) && <div data-quire-scrim class="fixed inset-x-0 top-(--quire-header) bottom-0 z-24 hidden bg-black/30 sidebar-open:block lg:sidebar-open:hidden"></div>}
     <main
       {...mainAttributes}
       id={mainId}

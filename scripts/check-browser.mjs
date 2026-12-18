@@ -7,7 +7,7 @@
 // time and in the browser, and all of them with a site's localized labels. Then
 // the documentation site itself: every internal link and fragment resolves,
 // every page fits a phone, and no page reaches for the stand-in endpoint; the
-// section bar and the section panel at desktop width (check-sections.mjs); and
+// section bar and the section panel at desktop and phone widths; and
 // the reading components, built and under `astro dev` (check-reading.mjs).
 //
 // The journeys that need a synthetic navigation, a stand-in endpoint or a
@@ -24,6 +24,7 @@ import { chromium } from 'playwright';
 import { checkReading, checkReadingInDev } from './check-reading.mjs';
 import { checkSectionCollapse } from './check-section-collapse.mjs';
 import { checkSections } from './check-sections.mjs';
+import { checkSectionDrawer } from './check-section-drawer.mjs';
 
 const site = new URL('../examples/basic/dist/', import.meta.url).pathname;
 const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json' };
@@ -1706,9 +1707,10 @@ for (const path of docs.keys()) {
 }
 
 // The section bar and the section panel at desktop width (check-sections.mjs),
-// and collapsing the panel beside the section bar (check-section-collapse.mjs);
-// the reading components, on the built site and under astro dev.
-for (const run of [() => checkSections(browser, base), () => checkSectionCollapse(browser, base), () => checkReading(browser, base), () => checkReadingInDev(browser)]) {
+// collapsing the panel beside the section bar (check-section-collapse.mjs) and
+// the phone drawer (check-section-drawer.mjs); the reading components, on the
+// built site and under astro dev.
+for (const run of [() => checkSections(browser, base), () => checkSectionCollapse(browser, base), () => checkSectionDrawer(browser, base), () => checkReading(browser, base), () => checkReadingInDev(browser)]) {
   try {
     await run();
   } catch (error) {

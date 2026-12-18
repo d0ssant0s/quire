@@ -192,8 +192,11 @@ rail. In a framed shell the `brand` slot heads the section bar and the panel
 together. Keyboard focus runs through the section bar, then the panel, then
 the article. Under the brand the section bar scrolls in a box that starts
 below it, so no entry hides behind the brand.
-Below the desktop width the section bar is hidden for now and the panel is the
-drawer. A page without a `SectionBar` keeps the single sidebar.
+
+On a phone the menu button opens a drawer with the section bar on the left
+and the section panel beside it. Focus moves to the current page in the panel.
+On a top-level page the drawer holds just the section bar and focuses that
+page's entry. Without a `SectionBar` the drawer holds the single sidebar.
 
 On a desktop the menu button shows a panel icon that closes the sidebar, or
 opens it once collapsed; Ctrl+B, or Cmd+B on a Mac, presses it except while
