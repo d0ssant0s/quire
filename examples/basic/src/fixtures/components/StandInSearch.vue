@@ -7,7 +7,7 @@
 // starting "slow" answers late with a result nothing else has, and takes no
 // notice of the signal, so quire itself has to drop it once it is superseded.
 import Search from '@d0ssant0s/quire/vue/Search.vue';
-import type { SearchSource } from '@d0ssant0s/quire/search';
+import type { SearchResult, SearchSource } from '@d0ssant0s/quire/search';
 
 interface Call { query: string; filter?: string; aborted: boolean }
 const state = { fail: false, bare: false, cap: 0, calls: [] as Call[] };
@@ -20,7 +20,9 @@ const documents = [
   { title: 'Short note', url: '/fixtures/note/', excerpt: 'A page without headings', category: 'Pages' },
 ];
 // Answers that quire must leave out: no address, no title, and an address that is not on the web.
-const malformed = [{ title: 'No address' }, { url: '/untitled/' }, { title: 'Script', url: 'javascript:void(0)' }];
+// A source written in JavaScript, or one passing on a service's answer, can send
+// them although the types forbid it, so they are cast here to reach quire.
+const malformed = [{ title: 'No address' }, { url: '/untitled/' }, { title: 'Script', url: 'javascript:void(0)' }] as unknown as SearchResult[];
 
 const source: SearchSource = async (query, { signal, filter }) => {
   const call: Call = { query, filter, aborted: false };

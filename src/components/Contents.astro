@@ -68,7 +68,7 @@ const roots = contentsTree(listed, tree);
       const active = readingIndex(targets);
       links.forEach((link, index) => link.setAttribute('aria-current', String(index === active)));
       // The branch holding the marked heading opens, and every branch around it.
-      for (let branch = links[active]?.closest('[data-quire-branch]'); branch; branch = branch.parentElement?.closest('[data-quire-branch]')) {
+      for (let branch = links[active]?.closest('[data-quire-branch]') ?? null; branch; branch = branch.parentElement?.closest('[data-quire-branch]') ?? null) {
         setOpen(branch, true);
       }
     };

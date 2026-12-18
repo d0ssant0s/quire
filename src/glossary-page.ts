@@ -38,7 +38,7 @@ export interface GlossaryPageHooks {
 interface SavedBox {
   box: HTMLDetailsElement;
   open: boolean;
-  hidden: boolean;
+  hidden: HTMLElement['hidden'];
 }
 
 /**
