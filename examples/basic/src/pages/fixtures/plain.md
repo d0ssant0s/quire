@@ -1,6 +1,5 @@
 ---
-layout: ../layouts/Doc.astro
-kind: Reading
+layout: ../../fixtures/layouts/Doc.astro
 title: Without controls
 controls: false
 ---

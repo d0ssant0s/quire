@@ -1,2 +1,9 @@
 @import 'tailwindcss';
 @import '@d0ssant0s/quire/theme.css';
+
+/* A term the glossary defines, marked in the prose: a button that opens its definition. */
+@layer components {
+  .defined-term { cursor: pointer; font: inherit; color: inherit; text-decoration: underline dotted; text-decoration-color: var(--quire-muted); text-underline-offset: 3px; }
+  .defined-term:hover { text-decoration-color: var(--quire-accent); }
+  .defined-term:focus-visible { outline: 2px solid var(--quire-accent); outline-offset: 2px; border-radius: 3px; }
+}

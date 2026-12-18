@@ -1,0 +1,96 @@
+---
+// Every documentation page: quire's framed shell with the site's navigation,
+// search over the site's Pagefind index, breadcrumbs above the title, the
+// page's contents in the rail (or a disclosure on a narrow screen), copy
+// controls on the article and links to the previous and next pages at its
+// foot. A Markdown page names it as its `layout`; an Astro page passes the
+// same values as props.
+import type { MarkdownHeading } from 'astro';
+import ArticleControls from '@d0ssant0s/quire/components/ArticleControls.astro';
+import Breadcrumbs from '@d0ssant0s/quire/components/Breadcrumbs.astro';
+import Contents from '@d0ssant0s/quire/components/Contents.astro';
+import Header from '@d0ssant0s/quire/components/Header.astro';
+import NarrowContents from '@d0ssant0s/quire/components/NarrowContents.astro';
+import Page from '@d0ssant0s/quire/components/Page.astro';
+import PageNav from '@d0ssant0s/quire/components/PageNav.astro';
+import Sidebar from '@d0ssant0s/quire/components/Sidebar.astro';
+import ThemeScript from '@d0ssant0s/quire/components/ThemeScript.astro';
+import { navNeighbours, navTrail } from '@d0ssant0s/quire/components/reading.ts';
+import SiteSearch from '../components/SiteSearch.vue';
+import { release, repository, sectionOf, sections } from '../site';
+import '../styles/site.css';
+
+interface Meta {
+  title: string;
+  description?: string;
+  /** `unreleased`: what the page describes is on `main` but in no release yet. */
+  status?: 'unreleased';
+}
+interface Props extends Partial<Meta> {
+  /** Set by a Markdown page. */
+  frontmatter?: Meta;
+  headings?: MarkdownHeading[];
+  /** The page composes its own top and its own article, as the overview does. */
+  bare?: boolean;
+  /** Attributes for the article, such as the glossary's marker. */
+  article?: Record<string, string | boolean>;
+}
+const { frontmatter, headings = [], bare = false, article = {}, ...props } = Astro.props;
+const { title, description, status } = { ...frontmatter, ...props } as Meta;
+const current = Astro.url.pathname;
+const section = sectionOf(current);
+const trail = [{ label: 'Home', href: '/' }, ...navTrail(sections, current)];
+const neighbours = navNeighbours(sections, current);
+const contents = headings.filter((heading) => heading.depth >= 2 && heading.depth <= 3);
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{current === '/' ? 'quire: documentation sites for Astro' : `${title} · quire`}</title>
+    {description && <meta name="description" content={description} />}
+    <ThemeScript />
+  </head>
+  <body class="min-h-screen bg-bg text-fg">
+    <Page>
+      <Header slot="header" menu>
+        <a href="/" data-quire-brand class="flex items-center text-[15px] font-semibold tracking-tight">quire</a>
+        <div slot="end" class="flex items-center gap-2">
+          <SiteSearch client:idle />
+          <a href={repository} class="grid size-[32px] shrink-0 place-items-center rounded-lg border border-line bg-surface text-muted hover:text-fg" aria-label="quire on GitHub" title="quire on GitHub">
+            <svg class="size-4" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" /></svg>
+          </a>
+        </div>
+      </Header>
+      <a slot="brand" href="/" class="text-[15px] font-semibold tracking-tight">quire</a>
+      <Sidebar slot="sidebar" items={sections} current={current} label="Documentation" heading={false} />
+      {/* Pagefind indexes this body alone: the title, the section it filters by, and the article. */}
+      <div data-pagefind-body>
+        {section && <meta data-pagefind-filter="section[content]" data-pagefind-meta="section[content]" content={section} />}
+        {bare ? (
+          <slot />
+        ) : (
+          <>
+            <div data-pagefind-ignore><Breadcrumbs items={trail} /></div>
+            <h1 class="mt-3 text-[32px] leading-tight font-semibold tracking-tight text-balance" data-pagefind-meta="title">{title}</h1>
+            {status === 'unreleased' && (
+              <p class="mt-3 text-sm text-muted" data-pagefind-ignore>
+                <span class="mr-2 rounded-full border border-line bg-warn-soft px-2 py-0.5 text-xs font-medium text-warn">Unreleased</span>
+                On <code class="font-mono">main</code>, in the next release after {release}.
+              </p>
+            )}
+            {description && <p class="mt-3 max-w-(--quire-measure) text-[17px] leading-relaxed text-muted">{description}</p>}
+            <div data-pagefind-ignore><NarrowContents headings={contents} class="mt-6" /></div>
+            {/* Controls for the article, such as the glossary filter, go before it. */}
+            <slot name="before" />
+            <article {...article} class="quire-prose mt-8"><slot /></article>
+          </>
+        )}
+      </div>
+      <PageNav {...neighbours} class="mt-16" />
+      {contents.length > 0 && <Contents slot="rail" headings={contents} tree />}
+    </Page>
+    {/* A glossary article folds its headings into disclosures, so it gets no copy controls. */}
+    <ArticleControls selector="article.quire-prose:not([data-quire-glossary])" />
+  </body>
+</html>

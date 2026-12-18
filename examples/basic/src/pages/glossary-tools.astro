@@ -1,0 +1,110 @@
+---
+// The glossary components: GlossaryFilter, working on the site's glossary
+// page, and GlossaryDefinition, opened here from terms marked in the prose.
+import type { MarkdownHeading } from 'astro';
+import Snippet from '../components/Snippet.astro';
+import DefinedTerms from '../components/DefinedTerms.vue';
+import Docs from '../layouts/Docs.astro';
+import { entries } from '../glossary';
+
+const headings: MarkdownHeading[] = [
+  { depth: 2, slug: 'glossary-filter', text: 'GlossaryFilter' },
+  { depth: 2, slug: 'glossary-definition', text: 'GlossaryDefinition' },
+  { depth: 3, slug: 'mark-terms', text: 'Mark terms in the prose' },
+];
+const term = (anchor: string, text: string) => `<button type="button" class="defined-term" data-term="${anchor}">${text}</button>`;
+---
+<Docs
+  title="Glossary tools"
+  description="Two Vue components for a site with a glossary: a filter that folds the glossary page, and a dialog that shows one definition. The term marking and the glossary data stay with the site."
+  headings={headings}
+>
+  <p>
+    Both are Vue islands, so the site turns Vue on with <code>quire({'{ vue: true }'})</code>. This site's <a href="/glossary/">glossary</a> uses the filter; the terms marked below open the dialog.
+  </p>
+
+  <h2 id="glossary-filter">GlossaryFilter</h2>
+  <p>
+    It adds controls to a glossary article the site renders statically: <code>h2</code> sections, each holding <code>h3</code> terms, each followed by its definition. With script, sections and terms fold into native <code>&lt;details&gt;</code>, and a field keeps the terms containing every typed word in their name, definition
+    or avoid list. A count, a way back from no matches, Clear (or Escape), and expand all and collapse all come
+    with it.
+  </p>
+  <Snippet code={`
+---
+import GlossaryFilter from '@d0ssant0s/quire/vue/GlossaryFilter.vue';
+---
+<GlossaryFilter client:load />
+<article class="quire-prose" data-quire-glossary>
+  <h2 id="theming">Theming</h2>
+  <h3 id="token">Token</h3>
+  <p>A --quire-* custom property.</p>
+  <p>Avoid: design variable.</p>
+</article>
+`} />
+  <table>
+    <thead><tr><th>Prop</th><th>Default</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>article</code></td><td><code>'[data-quire-glossary]'</code></td><td>CSS selector of the article</td></tr>
+      <tr><td><code>label</code>, <code>placeholder</code></td><td></td><td>The field's label and placeholder</td></tr>
+      <tr><td><code>labels</code></td><td></td><td>The controls' text in the site's language; unreleased</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Without script the article is plain and fully indexed. A link to a hidden term, such as <a href="/glossary/#sync-key">Sync key</a>, lifts the filter, opens what holds the term and scrolls to it.
+    Printing opens every term and restores the reader's view afterwards.
+  </p>
+
+  <h2 id="glossary-definition">GlossaryDefinition</h2>
+  <p>
+    It shows a <code>GlossaryEntry</code> in a modal dialog with a link to the term in the full glossary, which opens
+    in a new tab when the glossary is on another origin. The title and Close stay above the definition, which
+    scrolls. Focus goes to Close on opening and returns afterwards to what had it. Try it:
+  </p>
+  <p>
+    The shell puts the <Fragment set:html={term('contents-rail', 'contents rail')} /> beside the article, a <Fragment set:html={term('callout', 'callout')} /> sets a passage apart, and every colour is a <Fragment set:html={term('token', 'token')} />.
+  </p>
+  <DefinedTerms client:idle entries={entries} url="/glossary/" />
+  <table>
+    <thead><tr><th>Prop</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>entry</code></td><td>The entry to show: <code>term</code>, <code>anchor</code>, <code>definition</code> and an optional <code>avoid</code>, both rendered HTML the site has made safe. <code>null</code> keeps the dialog closed</td></tr>
+      <tr><td><code>url</code></td><td>Where the full glossary is, without a fragment</td></tr>
+      <tr><td><code>trigger</code></td><td>An element to focus on closing, when it is not the one that had focus on opening</td></tr>
+      <tr><td><code>labels</code></td><td>The dialog's text in the site's language; unreleased</td></tr>
+    </tbody>
+  </table>
+  <p>It emits <code>close</code> on Close, Escape or a click outside; the site then sets <code>entry</code> to <code>null</code>.</p>
+
+  <h3 id="mark-terms">Mark terms in the prose</h3>
+  <p>
+    How terms are marked and where the entries come from is the site's business. This page marks each term with a
+    button and hydrates one small component of its own that listens for their clicks:
+  </p>
+  <Snippet lang="vue" code={`
+<!-- src/components/DefinedTerms.vue -->
+<script setup lang="ts">
+import GlossaryDefinition from '@d0ssant0s/quire/vue/GlossaryDefinition.vue';
+import type { GlossaryEntry } from '@d0ssant0s/quire';
+import { onBeforeUnmount, onMounted, shallowRef } from 'vue';
+
+const props = defineProps<{ entries: GlossaryEntry[]; url: string }>();
+const entry = shallowRef<GlossaryEntry | null>(null);
+
+function open(event: MouseEvent) {
+  const button = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-term]') : null;
+  const chosen = button && props.entries.find((item) => item.anchor === button.dataset.term);
+  if (chosen) entry.value = chosen;
+}
+onMounted(() => document.addEventListener('click', open));
+onBeforeUnmount(() => document.removeEventListener('click', open));
+</script>
+
+<template>
+  <GlossaryDefinition :entry="entry" :url="url" @close="entry = null" />
+</template>
+`} />
+  <Snippet code={`
+<p>Every colour is a <button type="button" data-term="token">token</button>.</p>
+<DefinedTerms client:idle entries={entries} url="/glossary/" />
+`} />
+</Docs>

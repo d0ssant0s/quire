@@ -1,6 +1,5 @@
 ---
-layout: ../layouts/Doc.astro
-kind: Short pages
+layout: ../../fixtures/layouts/Doc.astro
 title: Short note
 ---
 

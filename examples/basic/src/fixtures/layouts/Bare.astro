@@ -1,8 +1,9 @@
 ---
-// A page with only the header, for pages that show one thing in it.
+// A test fixture, not part of the documentation: a page with only the
+// header, for the browser check's search and glossary journeys.
 import Header from '@d0ssant0s/quire/components/Header.astro';
 import ThemeScript from '@d0ssant0s/quire/components/ThemeScript.astro';
-import '../styles/site.css';
+import '../../styles/site.css';
 
 interface Props { title: string }
 const { title } = Astro.props;
@@ -11,7 +12,8 @@ const { title } = Astro.props;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title} · quire example</title>
+    <meta name="robots" content="noindex" />
+    <title>{title} · quire fixture</title>
     <ThemeScript />
   </head>
   <body class="min-h-screen bg-bg text-fg">

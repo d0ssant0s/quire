@@ -1,25 +1,31 @@
 ---
-import Bare from '../layouts/Bare.astro';
+// The site's glossary, rendered statically from src/glossary.ts: h2 sections,
+// each holding h3 terms followed by their definitions. GlossaryFilter adds the
+// filter and folds the terms once its script runs; without it the page reads
+// and is indexed in full.
 import GlossaryFilter from '@d0ssant0s/quire/vue/GlossaryFilter.vue';
-import GlossaryDialogDemo from '../components/GlossaryDialogDemo.vue';
+import Docs from '../layouts/Docs.astro';
+import { glossary } from '../glossary';
+
+const headings = glossary.map((section) => ({ depth: 2, slug: section.id, text: section.title }));
 ---
-<Bare title="Glossary">
-  <p class="text-muted mt-2">
-    The filter folds the article below. <a href="#term-gamma" class="text-accent underline">Jump to Gamma</a>.
-  </p>
-  <GlossaryDialogDemo client:load />
-  <GlossaryFilter client:load />
-  <article class="quire-prose" data-quire-glossary>
-    <h2 id="core">Core</h2>
-    <h3 id="term-alpha">Alpha</h3>
-    <p>The first term, used when nothing else is said.</p>
-    <h3 id="term-beta">Beta</h3>
-    <p>The second term, which follows <strong>alpha</strong>.</p>
-    <h2 id="extras">Extras</h2>
-    <h3 id="term-gamma">Gamma</h3>
-    <p>A term in another section.</p>
-    <p>Avoid: third.</p>
-    <h3 id="term-delta">Delta</h3>
-    <p>The last one.</p>
-  </article>
-</Bare>
+<Docs
+  title="Glossary"
+  description="The words this documentation uses for the parts of a quire site. Filter by name or definition, or follow a link to one term."
+  headings={headings}
+  article={{ 'data-quire-glossary': true }}
+>
+  <div slot="before" class="mt-6"><GlossaryFilter client:load /></div>
+  {glossary.map((section) => (
+    <>
+      <h2 id={section.id}>{section.title}</h2>
+      {section.entries.map((entry) => (
+        <>
+          <h3 id={entry.anchor}>{entry.term}</h3>
+          <Fragment set:html={entry.definition} />
+          {entry.avoid && <p>Avoid: {entry.avoid}.</p>}
+        </>
+      ))}
+    </>
+  ))}
+</Docs>

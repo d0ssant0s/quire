@@ -2,21 +2,31 @@
 // highlighted code, the page shell at desktop and phone widths, the sidebar and
 // contents tree, a table that scrolls in its frame, a targeted source line,
 // reduced motion, the scrollbars that show only when wanted, the search: against a stand-in endpoint, a stand-in source
-// function and the example's own Pagefind index, the glossary filter and
-// definition dialog, and the Mermaid diagrams drawn at build time and in the
-// browser, and all of them with a site's localized labels.
+// function and the site's own Pagefind index, built and under `astro dev`, the
+// glossary filter and definition dialog, and the Mermaid diagrams drawn at build
+// time and in the browser, and all of them with a site's localized labels. Then
+// the documentation site itself: every internal link and fragment resolves,
+// every page fits a phone, and no page reaches for the stand-in endpoint; and
+// the reading components, built and under `astro dev` (check-reading.mjs).
+//
+// The journeys that need a synthetic navigation, a stand-in endpoint or a
+// stand-in source run on the example's pages under /fixtures/, which are test
+// inputs, not documentation.
 //
 // CHROMIUM names a Chromium binary to use; without it Playwright uses its own,
 // which `npx playwright install chromium` downloads.
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { checkReading, checkReadingInDev } from './check-reading.mjs';
 
 const site = new URL('../examples/basic/dist/', import.meta.url).pathname;
 const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json' };
-// A stand-in search endpoint: "fail" answers 500, a query starting "slow"
-// answers late, and anything else matches titles and excerpts.
+// A stand-in search endpoint for the fixtures: "fail" answers 500, a query
+// starting "slow" answers late, and anything else matches titles and excerpts.
+// A documentation page that asks it is recorded as a problem.
 const documents = [
   { title: 'Home', url: '/', excerpt: 'The example site' },
   { title: 'Reading styles', url: '/guide/', section: 'Guide', excerpt: 'Lists, code and tables' },
@@ -35,8 +45,13 @@ function search(request, response) {
   if (slow) setTimeout(answer, 600);
   else answer();
 }
+const endpointCallers = new Set();
 const server = createServer((request, response) => {
-  if (request.url.startsWith('/api/search')) return search(request, response);
+  if (request.url.startsWith('/api/search')) {
+    const from = request.headers.referer ? new URL(request.headers.referer).pathname : '(no page)';
+    if (!from.startsWith('/fixtures/')) endpointCallers.add(from);
+    return search(request, response);
+  }
   let path = join(site, decodeURIComponent(new URL(request.url, 'http://x').pathname));
   if (existsSync(path) && statSync(path).isDirectory()) path = join(path, 'index.html');
   if (!path.startsWith(site) || !existsSync(path)) return response.writeHead(404).end();
@@ -52,9 +67,12 @@ const expect = (what, actual, wanted) => {
   if (actual !== wanted) problems.push(`${what}: got ${JSON.stringify(actual)}, want ${JSON.stringify(wanted)}`);
 };
 
+// The shell fixture: the reading styles in the full shell, with a long
+// synthetic navigation and the stand-in endpoint behind its search.
+const shell = '/fixtures/shell/';
 async function open({ width = 1280, height = 900, scheme = 'light', theme, motion = 'no-preference', hash = '' }) {
   const page = await browser.newPage({ viewport: { width, height }, colorScheme: scheme, reducedMotion: motion });
-  await page.goto(`${base}/guide/${hash}`);
+  await page.goto(`${base}${shell}${hash}`);
   if (theme) await page.evaluate((value) => { document.documentElement.dataset.theme = value; }, theme);
   return page;
 }
@@ -177,7 +195,7 @@ await themed.close();
 // The sidebar marks the current page; the rail lists the page's headings and
 // marks the one being read.
 const reading = await open({ width: 1440 });
-expect('current page link', await reading.$eval('[data-quire-nav] [aria-current=page]', (link) => link.getAttribute('href')), '/guide/');
+expect('current page link', await reading.$eval('[data-quire-nav] [aria-current=page]', (link) => link.getAttribute('href')), shell);
 expect('the group holding the current page is open', await reading.$eval('[data-quire-nav] [aria-current=page]', (link) => link.closest('details')?.open), true);
 const listed = await reading.$$eval('[data-quire-contents] a', (links) => links.map((link) => link.hash.slice(1)));
 const headings = await reading.$$eval('.quire-prose :is(h2, h3)[id]', (elements) => elements.map((element) => element.id));
@@ -257,7 +275,7 @@ await scrolling.close();
 const barBrowser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, ignoreDefaultArgs: ['--hide-scrollbars'] });
 const longPage = async (options, forcedColors = 'none') => {
   const page = await barBrowser.newPage({ viewport: { width: options.width ?? 1440, height: 600 }, colorScheme: options.scheme ?? 'light', forcedColors });
-  await page.goto(`${base}/guide/`);
+  await page.goto(`${base}${shell}`);
   if (options.theme) await page.evaluate((value) => { document.documentElement.dataset.theme = value; }, options.theme);
   await page.evaluate(() => {
     for (const group of document.querySelectorAll('[data-quire-sidebar] details')) group.open = true;
@@ -506,7 +524,7 @@ await deepLinked.close();
 // A rail slot filled only when the page has headings: without them the shell
 // has no rail column, so the article is not squeezed beside an empty one.
 const note = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-await note.goto(`${base}/note/`);
+await note.goto(`${base}/fixtures/note/`);
 expect('a page without contents has no rail', await note.$$eval('[data-quire-rail]', (rails) => rails.length), 0);
 expect('a page without contents has two columns', await note.$eval('[data-quire-shell]', (shell) => getComputedStyle(shell).gridTemplateColumns.split(' ').length), 2);
 await note.close();
@@ -583,7 +601,7 @@ for (const [name, selector] of [['sidebar label', '[data-quire-nav] p'], ['rail 
   for (const [key, wanted] of Object.entries(label)) expect(`${name} ${key}`, actual[key], wanted);
 }
 const longTitle = 'A short note whose title is far too long for one row';
-const long = await styled.$eval('[data-quire-nav] a[href="/note/"]', (link) => {
+const long = await styled.$eval('[data-quire-nav] a[href="/fixtures/note/"]', (link) => {
   const text = link.querySelector('span:last-child');
   const css = getComputedStyle(text);
   return { title: link.title, height: link.getBoundingClientRect().height, cut: text.scrollWidth > text.clientWidth, ellipsis: `${css.whiteSpace} ${css.textOverflow}` };
@@ -727,7 +745,7 @@ const intoSidebar = stops.filter((stop) => String(stop).startsWith('sidebar'));
 expect('Tab skips the closed sidebar', intoSidebar.join(), '');
 await narrow.click('[data-quire-menu]');
 await settled(narrow);
-expect('opening the sidebar moves focus to the current page', await focused(), 'sidebar /guide/');
+expect('opening the sidebar moves focus to the current page', await focused(), `sidebar ${shell}`);
 await narrow.mouse.click(360, 400);
 await settled(narrow);
 expect('closing by the scrim returns focus to the menu', await focused(), 'menu');
@@ -843,7 +861,7 @@ await finder.close();
 // Search against a source function that stands in for a service. It counts
 // results by category, can be slow, can throw, and can answer a plain list.
 const standIn = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-await standIn.goto(`${base}/standin/`);
+await standIn.goto(`${base}/fixtures/standin/`);
 await standIn.waitForFunction(() => document.querySelector('[data-quire-search]') && !document.querySelector('astro-island[ssr]'));
 const asked = () => standIn.evaluate(() => window.quireStandIn.calls.map((call) => ({ ...call })));
 const steer = (settings) => standIn.evaluate((values) => Object.assign(window.quireStandIn, values), settings);
@@ -940,7 +958,7 @@ await standIn.close();
 // On a phone the built-in button shows only its icon, and is still named.
 {
   const page = await browser.newPage({ viewport: { width: 375, height: 800 } });
-  await page.goto(`${base}/standin/`);
+  await page.goto(`${base}/fixtures/standin/`);
   await page.waitForFunction(() => document.querySelector('[data-quire-search]') && !document.querySelector('astro-island[ssr]'));
   expect('the phone search button hides its text', await page.locator('[data-quire-search] span').isVisible(), false);
   expect('the phone search button is named', await page.getByRole('button', { name: 'Search', exact: true }).isVisible(), true);
@@ -956,7 +974,7 @@ await standIn.close();
 // they all land inside the pause.
 {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  await page.goto(`${base}/standin/`);
+  await page.goto(`${base}/fixtures/standin/`);
   await page.waitForFunction(() => document.querySelector('[data-quire-search]') && !document.querySelector('astro-island[ssr]'));
   await page.keyboard.press('Control+K');
   await page.waitForSelector('[role=dialog]');
@@ -978,7 +996,7 @@ await standIn.close();
   expect('results of an older query cannot be chosen during the pause', pause.shown, 'HomeThe example page:true');
   await page.waitForSelector('[role=dialog]', { state: 'detached' });
   await page.waitForTimeout(300);
-  expect('Enter during the pause opens no older result', new URL(page.url()).pathname, '/standin/');
+  expect('Enter during the pause opens no older result', new URL(page.url()).pathname, '/fixtures/standin/');
   const queries = () => page.evaluate(() => window.quireStandIn?.calls.map((call) => call.query).join() ?? 'left the page');
   expect('a dialog closed during the pause asks nothing', await queries(), 'home');
   await page.keyboard.press('Control+K');
@@ -997,7 +1015,7 @@ await standIn.close();
 // asked at once, a slow earlier answer never overwrites it, and focus returns
 // to the button that opened the dialog.
 const driven = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-await driven.goto(`${base}/controlled/`);
+await driven.goto(`${base}/fixtures/controlled/`);
 await driven.waitForFunction(() => document.querySelector('[data-search-state]') && !document.querySelector('astro-island[ssr]'));
 const held = () => driven.$eval('[data-search-state]', (element) => element.textContent.trim());
 const dialogs = () => driven.locator('[role=dialog]').count();
@@ -1091,14 +1109,14 @@ await driven.close();
 
 // A deep link: the wrapper reads ?search=<term> and sets the models.
 const linked = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-await linked.goto(`${base}/controlled/?search=home`);
+await linked.goto(`${base}/fixtures/controlled/?search=home`);
 await linked.waitForSelector('[role=dialog] [role=option]');
 expect('a deep link opens search with its term', [await linked.inputValue(inField), (await options(linked)).join('|')].join(), 'home,Home');
 await linked.close();
 
 // A site's own trigger in the slot, and only the slash key as a shortcut.
 const custom = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-await custom.goto(`${base}/custom-trigger/`);
+await custom.goto(`${base}/fixtures/custom-trigger/`);
 await custom.waitForFunction(() => document.querySelector('[data-custom-trigger]') && !document.querySelector('astro-island[ssr]'));
 expect('the slot replaces the built-in button', await custom.locator('[data-quire-search]').count(), 0);
 expect('the slotted button is the dialog trigger', await custom.getAttribute('[data-custom-trigger]', 'aria-haspopup'), 'dialog');
@@ -1118,43 +1136,47 @@ await custom.waitForSelector('[role=dialog]', { state: 'detached' });
 expect('Escape after the slash key returns focus to the slotted button', await custom.evaluate(() => document.activeElement?.hasAttribute('data-custom-trigger')), true);
 await custom.close();
 
-// Search over the example's own Pagefind index, through pagefindSource: the
-// script loads when the first query runs and not before, excerpts arrive as
-// text, the category filter has Pagefind's counts, and a script that failed to
-// load is fetched again by the retry.
+// The documentation's own search, over the site's Pagefind index through
+// pagefindSource, on a real page: the script loads when the first query runs
+// and not before, excerpts arrive as text, the filter by navigation group has
+// Pagefind's counts, a script that failed to load is fetched again by the
+// retry, and Enter opens the chosen page.
 const indexed = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 const requested = [];
 indexed.on('request', (request) => requested.push(new URL(request.url()).pathname));
-await indexed.goto(`${base}/indexed/`);
+await indexed.goto(`${base}/guide/`);
 await indexed.waitForFunction(() => document.querySelector('[data-quire-search]') && !document.querySelector('astro-island[ssr]'));
 await indexed.keyboard.press('Control+K');
 await indexed.waitForSelector('[role=dialog]');
 expect('Pagefind is not fetched before a query', requested.some((path) => path.startsWith('/pagefind/')), false);
 await indexed.route('**/pagefind/pagefind.js', (route) => route.abort());
-await indexed.keyboard.type('page');
+await indexed.keyboard.type('accordion');
 await indexed.waitForSelector('[role=dialog] [role=alert]');
 expect('an index that does not load is the failed state', await indexed.textContent('[role=dialog] [role=alert]'), 'Search is unavailable.Retry');
 await indexed.unroute('**/pagefind/pagefind.js');
 await indexed.click('[role=dialog] [role=alert] button');
 await indexed.waitForSelector('[role=dialog] [role=option]');
-expect('Pagefind excerpts arrive as text, not markup', (await options(indexed)).some((text) => /[<>]/.test(text)), false);
+// The excerpts quote code such as `<details>`; what must not arrive is Pagefind's highlighting.
+expect('Pagefind excerpts arrive as text, not markup', (await options(indexed)).some((text) => /<\/?mark\b/.test(text)), false);
+expect('Pagefind excerpts hold no elements', await indexed.$$eval('[role=dialog] [role=option] mark', (marks) => marks.length), 0);
 const found = await indexed.$$eval('[role=dialog] [role=option]', (items) => items.map((item) => item.querySelector('span').textContent).sort().join('|'));
-expect('Pagefind finds the pages with the word', found, 'Reading styles|Short note');
+expect('Pagefind finds the pages with the word', found, 'Markdown styles|Page shell');
 const filterRow = async () => indexed.$$eval('[role=dialog] [data-quire-search-filters] button', (buttons) => buttons.map((button) => `${button.textContent.replace(/\s+/g, ' ').trim()}${button.getAttribute('aria-pressed') === 'true' ? '*' : ''}`).join('|'));
-expect('the Pagefind filter has its counts', await filterRow(), 'All 2*|Reading 1|Short pages 1');
-await indexed.click('[role=dialog] [data-quire-search-filters] button:has-text("Short pages")');
-await said(indexed, '1 result in Short pages.');
-expect('the Pagefind filter narrows the search', (await options(indexed)).join('|').startsWith('Short note'), true);
-expect('the Pagefind filter keeps every count', await filterRow(), 'All 2|Reading 1|Short pages 1*');
+// Pagefind counts every group of the site, including those the query misses.
+expect('the Pagefind filter has its counts', await filterRow(), 'All 2*|Components 1|Localization 0|Reference 0|Start 0|Writing 1');
+await indexed.click('[role=dialog] [data-quire-search-filters] button:has-text("Components")');
+await said(indexed, '1 result in Components.');
+expect('the Pagefind filter narrows the search', (await options(indexed)).join('|').startsWith('Page shell'), true);
+expect('the Pagefind filter keeps every count', await filterRow(), 'All 2|Components 1*|Localization 0|Reference 0|Start 0|Writing 1');
 await indexed.keyboard.press('ArrowDown');
-await Promise.all([indexed.waitForURL(`${base}/note/`), indexed.keyboard.press('Enter')]);
+await Promise.all([indexed.waitForURL(`${base}/shell/`), indexed.keyboard.press('Enter')]);
 await indexed.close();
 
 // The glossary filter: it folds the article, counts what matches, says when
 // nothing does and clears; a link to a hidden term lifts the filter and opens
 // what holds the term; printing shows everything and puts the page back.
 const glossary = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-await glossary.goto(`${base}/glossary/`);
+await glossary.goto(`${base}/fixtures/glossary/`);
 await glossary.waitForSelector('[data-quire-glossary-tools]');
 const filterField = '[data-quire-glossary-tools] input';
 const countText = () => glossary.textContent('[data-quire-glossary-count]');
@@ -1208,7 +1230,7 @@ await glossary.close();
 
 // A deep link to a term that starts closed opens it on load.
 const deep = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-await deep.goto(`${base}/glossary/#term-delta`);
+await deep.goto(`${base}/fixtures/glossary/#term-delta`);
 await deep.waitForSelector('[data-quire-glossary-tools]');
 expect('a deep link opens its term on load', await deep.$eval('#term-delta', (heading) => heading.closest('details').open), true);
 await deep.close();
@@ -1217,14 +1239,14 @@ await deep.close();
 // body that scrolls, links to the full glossary and returns focus to the
 // element that asked for it.
 const definition = await browser.newPage({ viewport: { width: 1280, height: 700 } });
-await definition.goto(`${base}/glossary/`);
+await definition.goto(`${base}/fixtures/glossary/`);
 await definition.waitForSelector('[data-define]');
 await definition.waitForFunction(() => !document.querySelector('astro-island[ssr]'));
 await definition.click('[data-define="term-alpha"]');
 await definition.waitForSelector('[data-quire-glossary-dialog]');
 expect('the dialog shows the term', await definition.textContent('[data-quire-glossary-term]'), 'Alpha');
 expect('the dialog shows the avoid list', await definition.textContent('[data-quire-glossary-avoid]'), 'Avoid: first letter');
-expect('the dialog links to the term in the full glossary', await definition.getAttribute('[data-quire-glossary-link]', 'href'), '/glossary/#term-alpha');
+expect('the dialog links to the term in the full glossary', await definition.getAttribute('[data-quire-glossary-link]', 'href'), '/fixtures/glossary/#term-alpha');
 expect('a glossary on this site opens in place', await definition.getAttribute('[data-quire-glossary-link]', 'target'), null);
 expect('the dialog focuses Close', await definition.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Close definition');
 await definition.keyboard.press('Escape');
@@ -1249,7 +1271,7 @@ await definition.waitForSelector('[data-quire-glossary-dialog]', { state: 'detac
 expect('Close returns focus to the term that opened the dialog', await definition.evaluate(() => document.activeElement?.getAttribute('data-define')), 'term-delta');
 await definition.close();
 
-// Copy controls on the guide: a heading's address and a block's exact text
+// Copy controls on the shell fixture: a heading's address and a block's exact text
 // reach the clipboard and are announced; with no async clipboard the selection
 // route copies; a refusal says what is left to do and raises no error; labels
 // stay text; an article the site left out, and a heading in a <details>, get
@@ -1274,7 +1296,7 @@ async function copyPage(context, init) {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto(`${base}/guide/`);
+  await page.goto(`${base}${shell}`);
   await page.waitForSelector('.quire-copy-control');
   return { page, errors };
 }
@@ -1284,7 +1306,7 @@ const readClipboard = async (context) => {
   return reader.evaluate(() => navigator.clipboard.readText());
 };
 
-const served = await (await fetch(`${base}/guide/`)).text();
+const served = await (await fetch(`${base}${shell}`)).text();
 expect('the served HTML has the status region and no control', [served.includes('data-quire-copy-status'), /<button[^>]*quire-copy-control|class="quire-code-frame/.test(served)].join(), 'true,false');
 
 {
@@ -1295,7 +1317,7 @@ expect('the served HTML has the status region and no control', [served.includes(
   const button = heading.locator('.quire-copy-control');
   expect('the heading button names its section', await button.getAttribute('aria-label'), 'Copy link to section: Code');
   await pressCopy(page, button);
-  expect('the heading address is copied', await page.evaluate(() => navigator.clipboard.readText()), `${base}/guide/#code`);
+  expect('the heading address is copied', await page.evaluate(() => navigator.clipboard.readText()), `${base}${shell}#code`);
   expect('the heading copy is announced', await heard(page), 'Link to section Code copied.');
   expect('the button shows the outcome', await button.getAttribute('data-state'), 'copied');
   expect('copying a link does not move the page', await page.evaluate(() => location.hash), '');
@@ -1358,7 +1380,7 @@ expect('the served HTML has the status region and no control', [served.includes(
 // A page the site left out of the controls has none, and no status region.
 {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  await page.goto(`${base}/plain/`);
+  await page.goto(`${base}/fixtures/plain/`);
   await page.waitForSelector('.quire-prose h2');
   await page.waitForTimeout(300);
   expect('an article the site left out gets no controls', await page.locator('.quire-copy-control, .quire-code-frame, [data-quire-copy-status]').count(), 0);
@@ -1513,9 +1535,9 @@ for (const scheme of ['light', 'dark']) {
   expect('localized: the glossary field', `${await text(`${tools} label`)},${await name(`${tools} input`, 'placeholder')}`, 'Begriffe filtern,Namen und Definitionen durchsuchen');
   expect('localized: the glossary buttons', await texts(`${tools} button`), 'Alle aufklappen|Alle zuklappen');
   expect('localized: the glossary counts its terms', await termCount(), '4 Begriffe');
-  await page.fill(`${tools} input`, 'beta');
+  await page.fill(`${tools} input`, 'token');
   expect('localized: one match takes the singular', await termCount(), '1 von 4 Begriffen passt');
-  await page.fill(`${tools} input`, 'ta');
+  await page.fill(`${tools} input`, 'farb');
   expect('localized: two matches take the plural', await termCount(), '2 von 4 Begriffen passen');
   expect('localized: the clear button', await text('[data-quire-glossary-clear]'), 'Leeren');
   await page.fill(`${tools} input`, 'zzz');
@@ -1525,7 +1547,7 @@ for (const scheme of ['light', 'dark']) {
   expect('localized: the way back clears the filter', await termCount(), '4 Begriffe');
 
   // The definition dialog.
-  await page.click('[data-define="begriff-alpha"]');
+  await page.click('[data-define="begriff-hinweis"]');
   await page.waitForSelector('[data-quire-glossary-dialog]');
   expect('localized: the definition dialog', [
     await text('[data-quire-glossary-dialog] header p'),
@@ -1533,7 +1555,7 @@ for (const scheme of ['light', 'dark']) {
     await name('[data-quire-glossary-dialog] header button'),
     await text('[data-quire-glossary-avoid]'),
     await text('[data-quire-glossary-link]'),
-  ].join('|'), 'Glossar|Schließen|Definition schließen|Vermeiden: erster Buchstabe|Zum vollständigen Glossar');
+  ].join('|'), 'Glossar|Schließen|Definition schließen|Vermeiden: Infobox|Zum vollständigen Glossar');
   await page.keyboard.press('Escape');
   await page.waitForSelector('[data-quire-glossary-dialog]', { state: 'detached' });
 
@@ -1545,16 +1567,20 @@ for (const scheme of ['light', 'dark']) {
   expect('localized: the search field', `${await name(searchField)},${await name(searchField, 'placeholder')}`, 'Suche,Dokumentation durchsuchen');
   expect('localized: the search dialog is described', await page.$eval('[role=dialog]', (dialog) => document.getElementById(dialog.getAttribute('aria-describedby'))?.textContent), 'Tippen Sie, um zu suchen; wählen Sie mit den Pfeiltasten ein Ergebnis und öffnen Sie es mit der Eingabetaste.');
   await said(page, 'Geben Sie mindestens 2 Zeichen ein.');
-  await page.fill(searchField, 'scrol');
+  // The page searches the site's own Pagefind index; an index that does not
+  // load is the failed state, and the retry loads it.
+  await page.route('**/pagefind/pagefind.js', (route) => route.abort());
+  await page.fill(searchField, 'plural');
+  await page.waitForSelector('[role=dialog] [role=alert]');
+  expect('localized: a failed search', await text('[role=dialog] [role=alert]'), 'Die Suche ist nicht verfügbar.Erneut versuchen');
+  await page.unroute('**/pagefind/pagefind.js');
+  await page.click('[role=dialog] [role=alert] button');
   await said(page, '1 Ergebnis.');
-  await page.fill(searchField, 'tables');
+  await page.fill(searchField, 'accordion');
   await said(page, '2 Ergebnisse.');
   expect('localized: the results list', await name('[role=dialog] [role=listbox]'), 'Suche: Ergebnisse');
   await page.fill(searchField, 'zzz');
   await said(page, 'Keine Ergebnisse für „zzz“.');
-  await page.fill(searchField, 'fail');
-  await page.waitForSelector('[role=dialog] [role=alert]');
-  expect('localized: a failed search', await text('[role=dialog] [role=alert]'), 'Die Suche ist nicht verfügbar.Erneut versuchen');
   expect('localized: the page raised no error', errors.join(), '');
   await context.close();
 }
@@ -1588,7 +1614,7 @@ const weigh = async (path, query) => {
   return { loaded, used: total(true), engine: total(false) };
 };
 const kB = (bytes) => `${(bytes / 1024).toFixed(1)} kB`;
-for (const [label, path, query] of [['endpoint', '/guide/', 'tables'], ['Pagefind source', '/indexed/', 'page'], ['glossary', '/glossary/']]) {
+for (const [label, path, query] of [['endpoint', shell, 'tables'], ['Pagefind source', '/guide/', 'accordion'], ['glossary', '/glossary/'], ['glossary fixture', '/fixtures/glossary/']]) {
   const { loaded, used, engine } = await weigh(path, query);
   const afterSearch = query ? `, ${kB(used)} after a search` : '';
   console.log(`check-browser: ${label} page: quire's scripts ${kB(loaded)} gzip on load${afterSearch}${engine ? `, plus Pagefind's ${kB(engine)}` : ''}`);
@@ -1617,10 +1643,115 @@ for (const [label, prefix] of [['GlossaryFilter', 'GlossaryFilter.'], ['Glossary
   console.log(`check-browser: ${label}: ${kB(bytes.length)} raw, ${kB(gzipSync(bytes).length)} gzip`);
 }
 
+// The documentation site, crawled from the home page through its served
+// HTML: every page a link names exists, every fragment is an id on its page,
+// and no page links into the fixtures or hydrates a search with an endpoint.
+const docs = new Map();
+{
+  const queue = ['/'];
+  const seen = new Set(queue);
+  const links = [];
+  while (queue.length) {
+    const path = queue.shift();
+    const response = await fetch(`${base}${path}`);
+    if (!response.ok) {
+      problems.push(`site: ${path} answers ${response.status}, linked from ${links.filter((link) => link.to === path).map((link) => link.from).join(', ')}`);
+      continue;
+    }
+    if (!response.headers.get('content-type')?.includes('text/html')) continue;
+    const html = await response.text();
+    docs.set(path, html);
+    for (const [, href] of html.matchAll(/<a\s[^>]*?href="([^"]*)"/g)) {
+      const url = new URL(href.replaceAll('&amp;', '&'), `${base}${path}`);
+      if (url.origin !== base) continue;
+      links.push({ from: path, to: url.pathname, hash: decodeURIComponent(url.hash.slice(1)) });
+      if (url.pathname.startsWith('/fixtures/')) problems.push(`site: ${path} links to the fixture ${url.pathname}`);
+      else if (!seen.has(url.pathname)) {
+        seen.add(url.pathname);
+        queue.push(url.pathname);
+      }
+    }
+    if (/<astro-island[^>]*props="[^"]*&quot;endpoint&quot;:/.test(html)) problems.push(`site: ${path} hydrates a search with an endpoint`);
+  }
+  for (const { from, to, hash } of links) {
+    const target = docs.get(to);
+    if (hash && target && !target.includes(`id="${hash}"`)) problems.push(`site: ${from} links to ${to}#${hash}, which has no such id`);
+  }
+  for (const path of ['/', '/install/', '/compose/', '/theming/', '/shell/', '/reading/', '/search/', '/glossary-tools/', '/guide/', '/diagrams/', '/localization/', '/localized/', '/glossary/']) {
+    if (!docs.has(path)) problems.push(`site: the home page does not lead to ${path}`);
+  }
+}
+
+// Every documentation page fits a phone, renders a single h1, and raises no
+// error; every page but the overview marks itself current in the sidebar.
+for (const path of docs.keys()) {
+  const page = await browser.newPage({ viewport: { width: 375, height: 800 } });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(`${base}${path}`);
+  await page.waitForLoadState('networkidle');
+  const shape = await page.evaluate(() => ({
+    overflow: document.documentElement.scrollWidth - innerWidth,
+    headings: document.querySelectorAll('h1').length,
+    current: document.querySelector('[data-quire-nav] [aria-current=page]')?.getAttribute('href') ?? null,
+  }));
+  if (shape.overflow > 0) problems.push(`site: ${path} is ${shape.overflow}px wider than a phone`);
+  expect(`site: ${path} has one h1`, shape.headings, 1);
+  expect(`site: ${path} is the current page in the sidebar`, shape.current, path);
+  expect(`site: ${path} raised no error`, errors.join(), '');
+  await page.close();
+}
+
+// The reading components, on the built site and under astro dev.
+for (const run of [() => checkReading(browser, base), () => checkReadingInDev(browser)]) {
+  try {
+    await run();
+  } catch (error) {
+    problems.push(error.message);
+  }
+}
+
+// Search under `astro dev`, with no build, no index on disk and no stand-in:
+// the site's dev-search integration indexes the pages the development server
+// renders, and the header's search finds them with the same filters.
+{
+  const { dev } = await import('astro');
+  const development = await dev({
+    root: fileURLToPath(new URL('../examples/basic/', import.meta.url)),
+    logLevel: 'error',
+    server: { host: '127.0.0.1', port: 0 },
+  });
+  const origin = `http://127.0.0.1:${development.address.port}`;
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  try {
+    // A first visit compiles the page and lets Vite settle its dependencies.
+    await page.goto(`${origin}/guide/`, { waitUntil: 'networkidle' });
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.waitForFunction(() => document.querySelector('[data-quire-search]') && !document.querySelector('astro-island[ssr]'));
+    await page.keyboard.press('Control+K');
+    await page.waitForSelector('[role=dialog]');
+    await page.keyboard.type('accordion');
+    await page.waitForSelector('[role=dialog] [role=option]', { timeout: 60000 });
+    const titles = await page.$$eval('[role=dialog] [role=option]', (items) => items.map((item) => item.querySelector('span').textContent).sort().join('|'));
+    expect('astro dev: search finds the pages with the word', titles, 'Markdown styles|Page shell');
+    const chips = await page.$$eval('[role=dialog] [data-quire-search-filters] button', (buttons) => buttons.map((button) => `${button.textContent.replace(/\s+/g, ' ').trim()}${button.getAttribute('aria-pressed') === 'true' ? '*' : ''}`).join('|'));
+    expect('astro dev: search filters by navigation group', chips, 'All 2*|Components 1|Localization 0|Reference 0|Start 0|Writing 1');
+    await page.keyboard.press('ArrowDown');
+    await Promise.all([page.waitForURL(/\/(guide|shell)\/$/), page.keyboard.press('Enter')]);
+  } catch (error) {
+    problems.push(`astro dev: search: ${error.message.split('\n')[0]}`);
+  } finally {
+    await page.close();
+    await development.stop();
+  }
+}
+
+expect('no documentation page asks the stand-in endpoint', [...endpointCallers].join(), '');
+
 await browser.close();
 server.close();
 if (problems.length) {
   for (const problem of problems) console.error(`check-browser: ${problem}`);
   process.exit(1);
 }
-console.log('check-browser: themes, code, shell, menu, theme switch, sidebar, contents tree, navigation style, narrow screens and focus, search (endpoint, source, site-driven and Pagefind), glossary filter and definition, copy controls, tables, source lines, diagrams and localized labels ok');
+console.log(`check-browser: themes, code, shell, menu, theme switch, sidebar, contents tree, navigation style, narrow screens and focus, search (endpoint, source, site-driven, and Pagefind built and under astro dev), glossary filter and definition, copy controls, tables, source lines, diagrams, localized labels, reading components (built and under astro dev), and ${docs.size} documentation pages with their links ok`);

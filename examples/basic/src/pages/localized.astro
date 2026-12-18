@@ -1,7 +1,8 @@
 ---
 // The shell, article, search, glossary and diagram components in German: one
 // `labels` object, passed to each component, replaces their built-in text.
-// See docs/localization.md.
+// The search is the site's own, over the same Pagefind index as every other
+// page. See docs/localization.md.
 import { Code } from 'astro:components';
 import type { MarkdownHeading } from 'astro';
 import type { NavItem, QuireLabels } from '@d0ssant0s/quire';
@@ -14,8 +15,8 @@ import Sidebar from '@d0ssant0s/quire/components/Sidebar.astro';
 import ThemeScript from '@d0ssant0s/quire/components/ThemeScript.astro';
 import { pendingTags, renderMermaidFigure } from '@d0ssant0s/quire/mermaid';
 import GlossaryFilter from '@d0ssant0s/quire/vue/GlossaryFilter.vue';
-import Search from '@d0ssant0s/quire/vue/Search.vue';
 import LocalizedDefinition from '../components/LocalizedDefinition.vue';
+import SiteSearch from '../components/SiteSearch.vue';
 import '../styles/site.css';
 
 const de = {
@@ -92,7 +93,14 @@ const de = {
 
 const sections: NavItem[] = [
   { label: 'Startseite', href: '/' },
-  { label: 'Lesen', items: [{ label: 'Übersetzt', href: '/localized/' }, { label: 'Anleitung', href: '/guide/' }] },
+  {
+    label: 'Lesen',
+    items: [
+      { label: 'Übersetzt', href: '/localized/' },
+      { label: 'Bezeichnungen (englisch)', href: '/localization/' },
+      { label: 'Markdown-Stile (englisch)', href: '/guide/' },
+    ],
+  },
 ];
 const headings: MarkdownHeading[] = [
   { depth: 2, slug: 'installieren', text: 'Installieren' },
@@ -114,44 +122,57 @@ const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Übersetzt · quire example</title>
+    <meta name="description" content="Die Komponenten von quire auf Deutsch: ein Objekt mit Bezeichnungen ersetzt ihre eingebauten Texte." />
+    <title>Übersetzt · quire</title>
     <ThemeScript />
   </head>
   <body class="min-h-screen bg-bg text-fg">
     <Page labels={de}>
       <Header slot="header" menu labels={de}>
-        <a href="/" data-quire-brand class="flex items-center font-semibold">quire example</a>
-        <Search slot="end" client:idle endpoint="/api/search" labels={de} />
+        <a href="/" data-quire-brand class="flex items-center text-[15px] font-semibold tracking-tight">quire</a>
+        <SiteSearch slot="end" client:idle labels={de} />
       </Header>
-      <a slot="brand" href="/" class="font-semibold">quire example</a>
+      <a slot="brand" href="/" class="text-[15px] font-semibold tracking-tight">quire</a>
       {/* An explicit label still wins over the labels object. */}
       <Sidebar slot="sidebar" items={sections} current="/localized/" label="Handbuch" labels={de} />
-      <h1 class="text-[30px] font-semibold">Übersetzt</h1>
-      <NarrowContents headings={headings} class="mt-5" labels={de} />
-      <article class="quire-prose mt-7" data-localized-article>
+      <h1 class="text-[32px] leading-tight font-semibold tracking-tight">Übersetzt</h1>
+      <p class="mt-3 max-w-(--quire-measure) text-[17px] leading-relaxed text-muted">
+        Diese Seite gibt allen Komponenten von quire deutsche Texte und Namen für Screenreader. Ein einziges Objekt mit
+        Bezeichnungen, das jede Komponente als <code class="font-mono text-[0.9em]">labels</code> erhält, ersetzt ihre
+        englischen Texte. Wie das geht, beschreibt die englische Seite <a class="text-accent underline underline-offset-3" href="/localization/" lang="en">Labels</a>.
+      </p>
+      <NarrowContents headings={headings} class="mt-6" labels={de} />
+      <article class="quire-prose mt-8" data-localized-article>
         <h2 id="installieren">Installieren</h2>
-        <p>Jede Beschriftung der Komponenten kommt aus einem Objekt.</p>
+        <p>
+          Die Kopierknöpfe an Überschriften und Code, die Navigation, der Inhalt am Rand, die Farbschema-Umschaltung
+          und die Suche sprechen Deutsch. Die Suche durchsucht dieselbe Dokumentation wie alle anderen Seiten, also
+          englische Texte.
+        </p>
         <h3 id="voraussetzungen">Voraussetzungen</h3>
         <Code code="npm install" lang="bash" themes={{ light: 'github-light', dark: 'github-dark' }} />
         <h2 id="diagramme">Diagramme</h2>
+        <p>Die beiden ersten Diagramme zeichnet der Build, das Kreisdiagramm zeichnet mermaid.js im Browser.</p>
         <Fragment set:html={flow} />
         <Fragment set:html={state} />
         <Fragment set:html={`${open}<pre class="astro-code" data-language="mermaid"><code>${escape(pie)}</code></pre>${close}`} />
       </article>
-      <h2 id="glossar" class="mt-10 text-xl font-semibold">Glossar</h2>
+      <h2 id="glossar" class="mt-12 text-[19px] font-semibold tracking-tight">Glossar</h2>
+      <p class="mt-2 max-w-(--quire-measure) text-[15px] leading-relaxed text-muted">Der Filter faltet das Glossar unten; ein Klick auf einen Begriff öffnet seine Definition.</p>
       <LocalizedDefinition client:load labels={de} />
       <GlossaryFilter client:load labels={de} />
       <article class="quire-prose" data-quire-glossary>
         <h2 id="kern">Kern</h2>
-        <h3 id="begriff-alpha">Alpha</h3>
-        <p>Der erste Begriff.</p>
-        <h3 id="begriff-beta">Beta</h3>
-        <p>Der zweite Begriff.</p>
-        <h2 id="weitere">Weitere</h2>
-        <h3 id="begriff-gamma">Gamma</h3>
-        <p>Ein Begriff in einem anderen Abschnitt.</p>
-        <h3 id="begriff-delta">Delta</h3>
-        <p>Der letzte.</p>
+        <h3 id="begriff-artikel">Artikel</h3>
+        <p>Das Element mit dem gerenderten Markdown einer Seite.</p>
+        <h3 id="begriff-hinweis">Hinweis</h3>
+        <p>Ein hervorgehobener Absatz, etwa ein Tipp oder eine Warnung.</p>
+        <p>Vermeiden: Infobox.</p>
+        <h2 id="gestaltung">Gestaltung</h2>
+        <h3 id="begriff-token">Token</h3>
+        <p>Eine CSS-Eigenschaft, aus der jede Farbe, jede Schrift und jedes Maß kommt.</p>
+        <h3 id="begriff-farbton">Farbton</h3>
+        <p>Eine der fünf Statusfarben, jede mit einem zarten Hintergrund.</p>
       </article>
       <Contents slot="rail" headings={headings} tree labels={de} />
     </Page>

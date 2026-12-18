@@ -26,5 +26,5 @@ function show(chosen: GlossaryEntry, event: MouseEvent) {
   <p class="mt-4 flex gap-2">
     <button v-for="item in entries" :key="item.anchor" type="button" class="cursor-pointer underline" :data-define="item.anchor" @click="show(item, $event)">{{ item.term }}</button>
   </p>
-  <GlossaryDefinition :entry="entry" url="/glossary/" :trigger="trigger" @close="entry = null" />
+  <GlossaryDefinition :entry="entry" url="/fixtures/glossary/" :trigger="trigger" @close="entry = null" />
 </template>

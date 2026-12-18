@@ -1,0 +1,9 @@
+---
+// A highlighted code block in an Astro page, in the same light and dark themes
+// quire gives Markdown, so it follows the theme switch and gets a copy button.
+import { Code } from 'astro:components';
+
+interface Props { code: string; lang?: string }
+const { code, lang = 'astro' } = Astro.props;
+---
+<Code code={code.trim()} lang={lang as never} themes={{ light: 'github-light', dark: 'github-dark' }} data-language={lang} />

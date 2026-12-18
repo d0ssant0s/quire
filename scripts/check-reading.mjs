@@ -78,12 +78,12 @@ export async function checkReading(browser, base) {
 
     // Breadcrumbs: links up the trail, then the current page as text.
     const trail = await page.$$eval('nav[aria-label=Breadcrumb] li', (items) => items.map((item) => `${item.querySelector('a') ? 'a' : 'text'}:${item.textContent}`));
-    expect('breadcrumb trail', trail.join(), 'a:Home,text:Reading,text:Reading components');
+    expect('breadcrumb trail', trail.join(), 'a:Home,text:Components,text:Reading components');
     expect('the last breadcrumb is the current page', await page.textContent('nav[aria-label=Breadcrumb] [aria-current=page]'), 'Reading components');
 
     // Previous and next follow the navigation tree, side by side.
-    expect('previous page', await page.getAttribute('nav[aria-label=Pages] a[rel=prev]', 'href'), '/diagrams/');
-    expect('next page', await page.getAttribute('nav[aria-label=Pages] a[rel=next]', 'href'), '/glossary/');
+    expect('previous page', await page.getAttribute('nav[aria-label=Pages] a[rel=prev]', 'href'), '/shell/');
+    expect('next page', await page.getAttribute('nav[aria-label=Pages] a[rel=next]', 'href'), '/search/');
     expect('previous and next side by side', await page.$eval('.quire-page-nav', (nav) => getComputedStyle(nav).gridTemplateColumns.split(' ').length), 2);
     await page.done();
   }

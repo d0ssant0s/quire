@@ -1,4 +1,10 @@
 ---
+// A test fixture, not part of the documentation: the full shell with a
+// synthetic navigation and the browser check's stand-in search endpoint.
+// The Reference group is long on purpose, so the sidebar must scroll to
+// the current page; one title is too long for its row. `/api/search` exists
+// only in scripts/check-browser.mjs's server. Fixtures carry no
+// data-pagefind-body, so Pagefind leaves them out of the site's index.
 import type { MarkdownHeading } from 'astro';
 import type { NavItem } from '@d0ssant0s/quire';
 import ArticleControls from '@d0ssant0s/quire/components/ArticleControls.astro';
@@ -9,25 +15,25 @@ import Page from '@d0ssant0s/quire/components/Page.astro';
 import Sidebar from '@d0ssant0s/quire/components/Sidebar.astro';
 import ThemeScript from '@d0ssant0s/quire/components/ThemeScript.astro';
 import Search from '@d0ssant0s/quire/vue/Search.vue';
-import '../styles/site.css';
+import '../../styles/site.css';
 
-interface Props { frontmatter: { title: string; kind?: string; controls?: boolean }; headings: MarkdownHeading[] }
+interface Props { frontmatter: { title: string; controls?: boolean }; headings: MarkdownHeading[] }
 const { frontmatter, headings } = Astro.props;
 // Icons are the site's own SVG markup; quire ships none, and draws them on groups.
 const svg = (path: string) => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
-// A long group above the current page, so the sidebar has to scroll to it.
-const topics: NavItem[] = Array.from({ length: 30 }, (_, index) => ({ label: `Topic ${index + 1}`, href: `/topics/${index + 1}/` }));
+const topics: NavItem[] = Array.from({ length: 30 }, (_, index) => ({ label: `Topic ${index + 1}`, href: `/fixtures/topics/${index + 1}/` }));
 const sections: NavItem[] = [
   { label: 'Home', href: '/' },
   { label: 'Reference', icon: svg('M3 2.5h10v11H3ZM5.5 5.5h5M5.5 8h5'), items: topics },
-  { label: 'Reading', icon: svg('M2.5 3.5h4.5v9H2.5ZM9 3.5h4.5v9H9Z'), items: [{ label: 'Guide', href: '/guide/' }, { label: 'Diagrams', href: '/diagrams/' }, { label: 'A short note whose title is far too long for one row', href: '/note/' }] },
+  { label: 'Reading', icon: svg('M2.5 3.5h4.5v9H2.5ZM9 3.5h4.5v9H9Z'), items: [{ label: 'Guide', href: '/fixtures/shell/' }, { label: 'Diagrams', href: '/diagrams/' }, { label: 'A short note whose title is far too long for one row', href: '/fixtures/note/' }] },
 ];
 ---
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{frontmatter.title} · quire example</title>
+    <meta name="robots" content="noindex" />
+    <title>{frontmatter.title} · quire fixture</title>
     <ThemeScript />
   </head>
   <body class="min-h-screen bg-bg text-fg">
@@ -39,13 +45,9 @@ const sections: NavItem[] = [
       </Header>
       <a slot="brand" href="/" class="font-semibold">quire example</a>
       <Sidebar slot="sidebar" items={sections} current={Astro.url.pathname} />
-      <!-- Pagefind indexes this body alone: the title, the kind it filters by, and the article. -->
-      <div data-pagefind-body>
-        {frontmatter.kind && <meta data-pagefind-filter="kind[content]" data-pagefind-meta="section[content]" content={frontmatter.kind} />}
-        <h1 class="text-[30px] font-semibold" data-pagefind-meta="title">{frontmatter.title}</h1>
-        <NarrowContents headings={headings} class="mt-5" />
-        <article class="quire-prose mt-7"><slot /></article>
-      </div>
+      <h1 class="text-[30px] font-semibold">{frontmatter.title}</h1>
+      <NarrowContents headings={headings} class="mt-5" />
+      <article class="quire-prose mt-7"><slot /></article>
       {headings.length > 0 && <Contents slot="rail" headings={headings} tree />}
     </Page>
     {/* The site decides which articles get the copy controls. */}

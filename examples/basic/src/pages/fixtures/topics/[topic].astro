@@ -1,0 +1,13 @@
+---
+// The fixture navigation's long Reference group links here, so the shell
+// fixture has no broken links.
+import Doc from '../../../fixtures/layouts/Doc.astro';
+
+export function getStaticPaths() {
+  return Array.from({ length: 30 }, (_, index) => ({ params: { topic: String(index + 1) } }));
+}
+const { topic } = Astro.params;
+---
+<Doc frontmatter={{ title: `Topic ${topic}`, controls: false }} headings={[]}>
+  <p>A stand-in page in the shell fixture's long navigation group.</p>
+</Doc>

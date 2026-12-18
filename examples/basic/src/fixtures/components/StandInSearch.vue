@@ -17,7 +17,7 @@ const documents = [
   { title: 'Home', url: '/', excerpt: 'The example page', category: 'Pages' },
   { title: 'Reading styles', url: '/guide/', excerpt: 'Lists, code and tables on a page', category: 'Reading' },
   { title: 'Tables', url: '/guide/#tables', excerpt: 'Tables scroll in their frame', category: 'Reading' },
-  { title: 'Short note', url: '/note/', excerpt: 'A page without headings', category: 'Pages' },
+  { title: 'Short note', url: '/fixtures/note/', excerpt: 'A page without headings', category: 'Pages' },
 ];
 // Answers that quire must leave out: no address, no title, and an address that is not on the web.
 const malformed = [{ title: 'No address' }, { url: '/untitled/' }, { title: 'Script', url: 'javascript:void(0)' }];
