@@ -17,6 +17,15 @@ export interface MermaidOptions {
   browser?: boolean;
 }
 
+/** The few mdast fields the unified (remark) plugin reads and writes. */
+interface MdastParent {
+  type: string;
+  lang?: string | null;
+  value?: string;
+  position?: { start: { line: number } };
+  children?: MdastParent[];
+}
+
 /** The diagram kinds drawn; any other Mermaid block stays a code block. */
 const kinds = [
   { pattern: /^(?:flowchart|graph)\b/, kind: 'flowchart', name: 'Flowchart' },
@@ -201,7 +210,8 @@ function installed(root: URL): boolean {
 
 /**
  * Draw fenced `mermaid` blocks in Markdown and MDX as static SVG at build
- * time: flowcharts and state diagrams. The page ships no script and fetches
+ * time: flowcharts and state diagrams. Under Astro's unified (remark)
+ * processor, Markdown only; MDX blocks stay code blocks. The page ships no script and fetches
  * nothing. With `browser: true`, every other mermaid block is drawn by
  * mermaid.js in the reader's browser, which the site installs itself; without
  * it such a block stays a code block, and the build warns about it.
@@ -211,9 +221,13 @@ export default function mermaid(options: MermaidOptions = {}): AstroIntegration 
     name: '@d0ssant0s/quire/mermaid',
     hooks: {
       'astro:config:setup': ({ config, logger, injectScript }) => {
-        const processor = config.markdown.processor as { name?: string; options?: { mdastPlugins?: unknown[] } } | undefined;
-        if (processor?.name !== 'satteri' || !Array.isArray(processor.options?.mdastPlugins)) {
-          logger.warn('Mermaid diagrams need the default Markdown processor (Sätteri); fenced mermaid blocks stay code blocks.');
+        const processor = config.markdown.processor as
+          | { name?: string; options?: { mdastPlugins?: unknown[]; remarkPlugins?: unknown[] } }
+          | undefined;
+        const mdastPlugins = processor?.name === 'satteri' ? processor.options?.mdastPlugins : undefined;
+        const remarkPlugins = processor?.name === 'unified' ? processor.options?.remarkPlugins : undefined;
+        if (!Array.isArray(mdastPlugins) && !Array.isArray(remarkPlugins)) {
+          logger.warn(`Mermaid diagrams need Astro's Sätteri or unified Markdown processor, not ${processor?.name ?? 'none'}; fenced mermaid blocks stay code blocks.`);
           return;
         }
         if (options.browser) {
@@ -222,25 +236,62 @@ export default function mermaid(options: MermaidOptions = {}): AstroIntegration 
           }
           injectScript('page', "import '@d0ssant0s/quire/mermaid/browser';");
         }
-        processor.options.mdastPlugins.push(() => {
+        // What becomes of one block: a drawing, a placeholder the browser draws, or a code block and a warning.
+        const place = (source: string, index: number, where: string): { figure: string } | { pending: [string, string] } | undefined => {
+          const figure = renderMermaidFigure(source, index, options);
+          if (figure) return { figure };
+          if (options.browser) return { pending: pendingTags(source, options) };
+          logger.warn(`${where}: quire draws only flowcharts and state diagrams that use no outside resources at build time; this mermaid block stays a code block. mermaid({ browser: true }) draws it in the reader's browser.`);
+          return undefined;
+        };
+
+        mdastPlugins?.push(() => {
           let index = 0;
           return {
             name: 'quire-mermaid',
             options: { position: true },
             code(node: { lang?: string | null; value: string; position?: { start: { line: number } } }, ctx: { fileURL?: URL; replaceNode: (node: unknown, content: unknown[]) => void }) {
               if (node.lang !== 'mermaid') return undefined;
-              const figure = renderMermaidFigure(node.value, index++, options);
-              if (figure) return { raw: figure, mdxExpressions: false };
-              if (options.browser) {
-                const [open, close] = pendingTags(node.value, options);
-                ctx.replaceNode(node, [{ raw: open, mdxExpressions: false }, node, { raw: close, mdxExpressions: false }]);
-                return undefined;
-              }
               const where = ctx.fileURL ? `${ctx.fileURL.pathname}:${node.position?.start.line ?? '?'}` : 'a Markdown file';
-              logger.warn(`${where}: quire draws only flowcharts and state diagrams that use no outside resources at build time; this mermaid block stays a code block. mermaid({ browser: true }) draws it in the reader's browser.`);
+              const placed = place(node.value, index++, where);
+              if (placed && 'figure' in placed) return { raw: placed.figure, mdxExpressions: false };
+              if (placed) {
+                const [open, close] = placed.pending;
+                ctx.replaceNode(node, [{ raw: open, mdxExpressions: false }, node, { raw: close, mdxExpressions: false }]);
+              }
               return undefined;
             },
           };
+        });
+
+        remarkPlugins?.push(() => (tree: MdastParent, file: { path?: string; extname?: string }) => {
+          // MDX compiles no raw HTML, so its mermaid blocks stay code blocks under this processor.
+          const mdx = file.extname === '.mdx' || file.path?.endsWith('.mdx');
+          let index = 0;
+          const walk = (parent: MdastParent) => {
+            const children = parent.children;
+            if (!children) return;
+            for (let i = 0; i < children.length; i++) {
+              const node = children[i];
+              if (node.type !== 'code' || node.lang !== 'mermaid') {
+                walk(node);
+                continue;
+              }
+              const where = `${file.path ?? 'a Markdown file'}:${node.position?.start.line ?? '?'}`;
+              if (mdx) {
+                logger.warn(`${where}: under the unified processor quire draws no mermaid block in MDX; it stays a code block.`);
+                continue;
+              }
+              const placed = place(node.value ?? '', index++, where);
+              if (placed && 'figure' in placed) children[i] = { type: 'html', value: placed.figure };
+              else if (placed) {
+                const [open, close] = placed.pending;
+                children.splice(i, 1, { type: 'html', value: open }, node, { type: 'html', value: close });
+                i += 2;
+              }
+            }
+          };
+          walk(tree);
         });
       },
     },

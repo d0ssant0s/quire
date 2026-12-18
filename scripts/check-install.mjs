@@ -23,6 +23,8 @@ const { dependencies } = JSON.parse(readFileSync(join(root, 'examples/basic/pack
 const astro = dependencies.astro;
 const tailwindcss = dependencies.tailwindcss;
 const mermaidVersion = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).devDependencies.mermaid;
+// The unified processor a site may choose over Sätteri; it moves with astro.
+const markdownRemark = astro;
 
 const npm = process.env.npm_execpath ? [process.execPath, process.env.npm_execpath] : ['npm'];
 function run(cwd, command, args, what) {
@@ -91,6 +93,7 @@ import '../styles/site.css';
   const withMermaid = site('with-mermaid', {
     config: 'quire(), mermaid()',
     imports: "import mermaid from '@d0ssant0s/quire/mermaid';\n",
+    extra: { '@astrojs/markdown-remark': markdownRemark },
     page: `---
 import '../styles/site.css';
 ---
@@ -136,7 +139,7 @@ import '../styles/site.css';
   const withBrowser = site('with-mermaid-browser', {
     config: 'quire(), mermaid({ browser: true })',
     imports: "import mermaid from '@d0ssant0s/quire/mermaid';\n",
-    extra: { mermaid: mermaidVersion },
+    extra: { mermaid: mermaidVersion, '@astrojs/markdown-remark': markdownRemark },
     page: `<html lang="en"><head><title>home</title></head><body></body></html>\n`,
     files: { 'src/layouts/Doc.astro': layout, 'src/pages/diagram.md': mermaidPage },
   });
@@ -144,6 +147,16 @@ import '../styles/site.css';
   writeFileSync(
     join(withMermaid, 'astro.browser.config.mjs'),
     "import { defineConfig } from 'astro/config';\nimport quire from '@d0ssant0s/quire';\nimport mermaid from '@d0ssant0s/quire/mermaid';\nexport default defineConfig({ integrations: [quire(), mermaid({ browser: true })] });\n",
+  );
+
+  // The same sites on the unified processor: chosen outright, and folded in by Astro from legacy remark plugins.
+  writeFileSync(
+    join(withMermaid, 'astro.unified.config.mjs'),
+    "import { defineConfig } from 'astro/config';\nimport { unified } from '@astrojs/markdown-remark';\nimport quire from '@d0ssant0s/quire';\nimport mermaid from '@d0ssant0s/quire/mermaid';\nexport default defineConfig({ integrations: [quire(), mermaid()], markdown: { processor: unified() } });\n",
+  );
+  writeFileSync(
+    join(withBrowser, 'astro.unified.config.mjs'),
+    "import { defineConfig } from 'astro/config';\nimport quire from '@d0ssant0s/quire';\nimport mermaid from '@d0ssant0s/quire/mermaid';\nexport default defineConfig({ integrations: [quire(), mermaid({ browser: true })], markdown: { remarkPlugins: [() => () => {}] } });\n",
   );
 
   for (const dir of [withVue, withoutVue, withMermaid, withBrowser]) {
@@ -204,6 +217,21 @@ import '../styles/site.css';
     if (!/<script type="module" src="\/_astro\/page\./.test(html)) fail('mermaid({ browser: true }): the page has no script to draw it');
     if (!files(withBrowser, '.js').some((file) => /mermaid\.core\./.test(file))) fail('mermaid({ browser: true }): the build emitted no mermaid.js chunk');
   }
+
+  const unifiedBuild = build(withMermaid, '--config', 'astro.unified.config.mjs');
+  if (!unifiedBuild.ok) fail('mermaid() on the unified processor: astro build failed', unifiedBuild.output);
+  else {
+    const html = readFileSync(join(withMermaid, 'dist/diagram/index.html'), 'utf8');
+    if (!/<figure class="quire-diagram" data-quire-diagram="state"><svg /.test(html)) fail('mermaid() on the unified processor: the mermaid block was not drawn as SVG');
+    if (!html.includes('data-language="js"')) fail('mermaid() on the unified processor: the js block is no longer highlighted code');
+  }
+
+  const unifiedBrowser = build(withBrowser, '--config', 'astro.unified.config.mjs');
+  if (!unifiedBrowser.ok) fail('mermaid({ browser: true }) with legacy remark plugins: astro build failed', unifiedBrowser.output);
+  else {
+    const html = readFileSync(join(withBrowser, 'dist/diagram/index.html'), 'utf8');
+    if (!/<div class="quire-diagram-pending" data-quire-mermaid="sequenceDiagram"[^>]*>\s*<pre[^>]*data-language="mermaid"/.test(html)) fail('mermaid({ browser: true }) with legacy remark plugins: the sequence diagram is not a code block marked for the browser', html.slice(html.indexOf('<article'), html.indexOf('</article>')));
+  }
 } catch (error) {
   fail(error.message);
 } finally {
@@ -214,4 +242,4 @@ if (problems.length > 0) {
   console.error(`check-install: ${problems.length} problem(s)\n\n${problems.join('\n\n')}`);
   process.exit(1);
 }
-console.log('check-install: quire installed from node_modules builds with and without vue and with mermaid at build time and in the browser, and a site without vue ships no script');
+console.log('check-install: quire installed from node_modules builds with and without vue and with mermaid at build time and in the browser on both Markdown processors, and a site without vue ships no script');
