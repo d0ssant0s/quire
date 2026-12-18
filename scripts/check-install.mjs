@@ -5,11 +5,14 @@
 // example resolves quire outside node_modules and never meets that runner, so
 // only this check can catch a hook that imports lazily.
 //
-// Two builds: with `quire({ vue: true })` and a hydrated Search.vue, both with
+// The sites: with `quire({ vue: true })` and a hydrated Search.vue, both with
 // an endpoint and wrapped by a site component that passes a `pagefindSource`,
-// which must build and ship the islands; with `quire()` and no components, whose pages
-// must ship no script at all; and with `quire()` and `mermaid()`, whose Markdown page
-// must have its diagram drawn as SVG and ship no script.
+// which must build and ship the islands; with `quire()` and no components, whose
+// pages must ship no script at all; with `quire()` and `mermaid()`, whose
+// Markdown page must have its diagram drawn as SVG and ship no script; with
+// `mermaid({ browser: true })`; and a documentation site with the whole page
+// shell and an MDX page, whose diagram Sätteri draws and the unified processor
+// leaves as code with a warning. The mermaid sites also build on unified.
 //
 // The install takes packages from the local npm cache and reaches the registry
 // only for those the cache lacks.
@@ -23,10 +26,11 @@ const { dependencies } = JSON.parse(readFileSync(join(root, 'examples/basic/pack
 const astro = dependencies.astro;
 const tailwindcss = dependencies.tailwindcss;
 const mermaidVersion = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).devDependencies.mermaid;
-// The unified processor a site may choose over Sätteri, at a release inside
-// the astro version's peer range; it no longer moves in step with astro's own
-// version, so it is pinned here.
+// The unified processor a site may choose over Sätteri, and the MDX
+// integration, at releases inside the astro version's peer ranges. Neither
+// moves in step with astro's own version, so each is pinned here.
 const markdownRemark = '7.4.0';
+const mdxVersion = '8.2.0';
 
 const npm = process.env.npm_execpath ? [process.execPath, process.env.npm_execpath] : ['npm'];
 function run(cwd, command, args, what) {
@@ -161,7 +165,90 @@ import '../styles/site.css';
     "import { defineConfig } from 'astro/config';\nimport quire from '@d0ssant0s/quire';\nimport mermaid from '@d0ssant0s/quire/mermaid';\nexport default defineConfig({ integrations: [quire(), mermaid({ browser: true })], markdown: { remarkPlugins: [() => () => {}] } });\n",
   );
 
-  for (const dir of [withVue, withoutVue, withMermaid, withBrowser]) {
+  // A documentation site as the README sets one up: the whole page shell in a
+  // layout, navigation and contents from the page's headings, copy controls,
+  // and an MDX page with a diagram, which Sätteri draws and unified leaves as code.
+  const docsShell = site('docs-shell', {
+    config: 'quire(), mermaid(), mdx()',
+    imports: "import mdx from '@astrojs/mdx';\nimport mermaid from '@d0ssant0s/quire/mermaid';\n",
+    extra: { '@astrojs/mdx': mdxVersion, '@astrojs/markdown-remark': markdownRemark },
+    page: `---
+import Docs from '../layouts/Docs.astro';
+---
+<Docs frontmatter={{ title: 'Home' }} headings={[]}><p>Start with the <a href="/guide/start/">guide</a>.</p></Docs>
+`,
+    files: {
+      'src/layouts/Docs.astro': `---
+import type { MarkdownHeading } from 'astro';
+import type { NavItem } from '@d0ssant0s/quire';
+import ArticleControls from '@d0ssant0s/quire/components/ArticleControls.astro';
+import Contents from '@d0ssant0s/quire/components/Contents.astro';
+import Header from '@d0ssant0s/quire/components/Header.astro';
+import NarrowContents from '@d0ssant0s/quire/components/NarrowContents.astro';
+import Page from '@d0ssant0s/quire/components/Page.astro';
+import Sidebar from '@d0ssant0s/quire/components/Sidebar.astro';
+import ThemeScript from '@d0ssant0s/quire/components/ThemeScript.astro';
+import '../styles/site.css';
+
+interface Props { frontmatter: { title: string }; headings: MarkdownHeading[] }
+const { frontmatter, headings } = Astro.props;
+const sections: NavItem[] = [
+  { label: 'Home', href: '/' },
+  { label: 'Guide', items: [{ label: 'Start', href: '/guide/start/' }] },
+];
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>{frontmatter.title}</title>
+    <ThemeScript />
+  </head>
+  <body class="bg-bg text-fg">
+    <Page>
+      <Header slot="header" menu><a href="/" data-quire-brand>Shell docs</a></Header>
+      <a slot="brand" href="/">Shell docs</a>
+      <Sidebar slot="sidebar" items={sections} current={Astro.url.pathname} />
+      <h1>{frontmatter.title}</h1>
+      <NarrowContents headings={headings} />
+      <article class="quire-prose"><slot /></article>
+      {headings.length > 0 && <Contents slot="rail" headings={headings} tree />}
+    </Page>
+    <ArticleControls />
+  </body>
+</html>
+`,
+      'src/pages/guide/start.mdx': `---
+layout: ../../layouts/Docs.astro
+title: Start
+---
+
+export const steps = 2;
+
+## Install
+
+Install it in {steps} steps.
+
+## Flow
+
+\`\`\`mermaid
+flowchart LR
+  Write --> Build
+\`\`\`
+
+### Code
+
+\`\`\`js
+const kept = true;
+\`\`\`
+`,
+    },
+  });
+  writeFileSync(
+    join(docsShell, 'astro.unified.config.mjs'),
+    "import { defineConfig } from 'astro/config';\nimport mdx from '@astrojs/mdx';\nimport { unified } from '@astrojs/markdown-remark';\nimport quire from '@d0ssant0s/quire';\nimport mermaid from '@d0ssant0s/quire/mermaid';\nexport default defineConfig({ integrations: [quire(), mermaid(), mdx()], markdown: { processor: unified() } });\n",
+  );
+
+  for (const dir of [withVue, withoutVue, withMermaid, withBrowser, docsShell]) {
     const installed = runNpm(dir, ['install', '--prefer-offline', '--no-audit', '--no-fund'], 'npm install');
     if (!installed.ok) throw new Error(`npm install failed in ${dir}\n${installed.output}`);
     if (!existsSync(join(dir, 'node_modules/@d0ssant0s/quire/src/index.ts'))) throw new Error(`quire is not under node_modules in ${dir}`);
@@ -234,6 +321,36 @@ import '../styles/site.css';
     const html = readFileSync(join(withBrowser, 'dist/diagram/index.html'), 'utf8');
     if (!/<div class="quire-diagram-pending" data-quire-mermaid="sequenceDiagram"[^>]*>\s*<pre[^>]*data-language="mermaid"/.test(html)) fail('mermaid({ browser: true }) with legacy remark plugins: the sequence diagram is not a code block marked for the browser', html.slice(html.indexOf('<article'), html.indexOf('</article>')));
   }
+
+  const article = (html) => html.slice(html.indexOf('<article'), html.indexOf('</article>'));
+  const shellBuild = build(docsShell);
+  if (!shellBuild.ok) fail('the page shell with MDX and mermaid() installed from node_modules: astro build failed', shellBuild.output);
+  else {
+    const html = readFileSync(join(docsShell, 'dist/guide/start/index.html'), 'utf8');
+    const head = html.slice(0, html.indexOf('</head>'));
+    const shell = [
+      ['ThemeScript restores the theme in <head>', head.includes('<script>') && head.includes('localStorage')],
+      ['the header starts with a skip link to <main>', html.includes('href="#quire-main"') && html.includes('id="quire-main"')],
+      ['Page lays out the grid', html.includes('data-quire-shell')],
+      ['the brand slot heads the sidebar', html.includes('data-quire-sidebar-brand')],
+      ['the sidebar marks the current page', /<a href="\/guide\/start\/"[^>]*aria-current="page"/.test(html)],
+      ['the rail lists the headings', html.includes('data-quire-rail') && html.includes('href="#flow"') && html.includes('href="#code"')],
+      ['the narrow contents are present', html.includes('data-quire-narrow-contents')],
+      ['ArticleControls adds its status region', html.includes('data-quire-copy-status')],
+      ['the MDX expression renders', html.includes('Install it in 2 steps.')],
+    ];
+    for (const [what, ok] of shell) if (!ok) fail(`the page shell installed from node_modules: ${what} is missing`);
+    if (!/<figure class="quire-diagram" data-quire-diagram="flowchart"><svg /.test(html)) fail('mermaid() under Sätteri: the MDX mermaid block was not drawn as SVG', article(html));
+    if (!html.includes('data-language="js"')) fail('mermaid() under Sätteri: the MDX js block is no longer highlighted code');
+  }
+
+  const shellUnified = build(docsShell, '--config', 'astro.unified.config.mjs');
+  if (!shellUnified.ok) fail('the page shell with MDX on the unified processor: astro build failed', shellUnified.output);
+  else {
+    const html = readFileSync(join(docsShell, 'dist/guide/start/index.html'), 'utf8');
+    if (html.includes('class="quire-diagram"') || !html.includes('data-language="mermaid"')) fail('mermaid() on the unified processor: the MDX mermaid block is not left a code block', article(html));
+    if (!shellUnified.output.includes('under the unified processor quire draws no mermaid block in MDX')) fail('mermaid() on the unified processor: the build did not warn about the MDX mermaid block', shellUnified.output);
+  }
 } catch (error) {
   fail(error.message);
 } finally {
@@ -244,4 +361,4 @@ if (problems.length > 0) {
   console.error(`check-install: ${problems.length} problem(s)\n\n${problems.join('\n\n')}`);
   process.exit(1);
 }
-console.log('check-install: quire installed from node_modules builds with and without vue and with mermaid at build time and in the browser on both Markdown processors, and a site without vue ships no script');
+console.log('check-install: quire installed from node_modules builds with and without vue, with mermaid at build time and in the browser on both Markdown processors, and as a documentation site with the page shell and MDX; a site without vue ships no script');
