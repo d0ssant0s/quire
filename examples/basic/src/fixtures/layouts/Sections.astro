@@ -4,19 +4,22 @@
 // entry; the section panel beside it shows the current page's section. The
 // Reference section's first page sits inside a group, one section's name
 // takes two lines, and Changelog is a top-level link without an icon, so its
-// page has no section panel. The tree is in fixtures/sections.ts, and
-// pages/fixtures/sections/[...page].astro builds a page for each link.
+// page has no section panel. The trees are in fixtures/sections.ts:
+// pages/fixtures/sections/[...page].astro builds a page for each link of the
+// standard tree, and pages/fixtures/sections-crowded/[...page].astro for each
+// link of the crowded one, passed as `tree`.
 import Contents from '@d0ssant0s/quire/components/Contents.astro';
 import Header from '@d0ssant0s/quire/components/Header.astro';
 import Page from '@d0ssant0s/quire/components/Page.astro';
 import SectionBar from '@d0ssant0s/quire/components/SectionBar.astro';
 import Sidebar from '@d0ssant0s/quire/components/Sidebar.astro';
 import ThemeScript from '@d0ssant0s/quire/components/ThemeScript.astro';
+import type { NavItem } from '@d0ssant0s/quire';
 import '../../styles/site.css';
-import { tree } from '../sections';
+import { tree as standard } from '../sections';
 
-interface Props { title: string }
-const { title } = Astro.props;
+interface Props { title: string; tree?: NavItem[] }
+const { title, tree = standard } = Astro.props;
 const current = Astro.url.pathname;
 const headings = [
   { depth: 2, slug: 'first', text: 'First' },

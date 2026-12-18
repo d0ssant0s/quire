@@ -188,8 +188,10 @@ the panel alone, with the sidebar's stored width, and its most width leaves
 the article 640px after the section bar and, while it shows, the contents
 rail. In a framed shell the `brand` slot heads the section bar and the panel
 together. Keyboard focus runs through the section bar, then the panel, then
-the article. Below the desktop width the section bar is hidden for now and
-the panel is the drawer. A page without a `SectionBar` keeps the single sidebar.
+the article. Under the brand the section bar scrolls in a box that starts
+below it, so no entry hides behind the brand.
+Below the desktop width the section bar is hidden for now and the panel is the
+drawer. A page without a `SectionBar` keeps the single sidebar.
 
 On a desktop the menu button shows a panel icon that closes the sidebar, or
 opens it once collapsed; Ctrl+B, or Cmd+B on a Mac, presses it except while

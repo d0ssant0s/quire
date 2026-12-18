@@ -1,4 +1,4 @@
-// The section bar fixture's navigation tree; see layouts/Sections.astro.
+// The section bar fixtures' navigation trees; see layouts/Sections.astro.
 import type { NavItem } from '@d0ssant0s/quire';
 
 const svg = (path: string) => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
@@ -26,4 +26,23 @@ export const tree: NavItem[] = [
     items: [{ label: 'Settings', href: `${base}/settings/` }],
   },
   { label: 'Changelog', href: `${base}/changelog/` },
+];
+
+// The crowded fixture: more sections than a 768px-high window shows, so the
+// section bar scrolls under the brand, and a section whose name runs past two
+// lines in the bar and wraps in the panel's heading at its least width.
+const crowdedBase = '/fixtures/sections-crowded';
+const square = svg('M3 3h10v10H3Z');
+export const crowded: NavItem[] = [
+  { label: 'Start', icon: square, items: [{ label: 'Overview', href: `${crowdedBase}/` }] },
+  {
+    label: 'Deployment and operations handbook for platform teams',
+    icon: square,
+    items: [{ label: 'Handbook', href: `${crowdedBase}/handbook/` }, { label: 'Rollouts', href: `${crowdedBase}/rollouts/` }],
+  },
+  ...Array.from({ length: 24 }, (_, index) => ({
+    label: `Extra ${index + 1}`,
+    icon: square,
+    items: [{ label: `Extra page ${index + 1}`, href: `${crowdedBase}/extra/${index + 1}/` }],
+  })),
 ];

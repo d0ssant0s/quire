@@ -127,12 +127,17 @@ const drawer = [
 const sidebarStart = bar ? 'lg:col-start-2' : 'lg:col-start-1';
 const column = `lg:-mb-[100vh] ${sidebarStart} lg:row-start-1 lg:visible lg:sticky lg:z-auto lg:w-auto lg:translate-x-0 lg:border-r lg:border-line lg:transition-none lg:sidebar-open:shadow-none lg:sidebar-collapsed:hidden`;
 // With the section bar, the brand is a cell of its own over the header's row,
-// across the section bar and the panel; the panel then starts below it, and
-// the section bar keeps its entries below the header's row whatever heads it.
+// across the section bar and the panel, and the panel then starts below it.
 const raise = framed && !(bar && brand);
+// Framed, the section bar rises into the header's row, its entries starting
+// below it. Under the brand its scroll box starts below the brand instead, so
+// no entry, however it is scrolled to or focused, hides behind the brand's
+// cell; a collapsed panel hides the brand, and the bar rises again.
+const rise = [fullHeight, 'pt-(--quire-header)'];
+const riseCollapsed = 'lg:sidebar-collapsed:top-0 lg:sidebar-collapsed:-mt-(--quire-header) lg:sidebar-collapsed:h-screen lg:sidebar-collapsed:pt-(--quire-header)';
 const barColumn = [
   side, hold, 'sticky hidden border-r border-line bg-sidebar lg:col-start-1 lg:row-start-1 lg:block',
-  framed && [fullHeight, 'pt-(--quire-header)'],
+  framed && (brand ? riseCollapsed : rise),
 ];
 ---
 

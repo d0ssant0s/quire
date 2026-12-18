@@ -6,8 +6,9 @@
 // the current page scrolled into view; a top-level page without a panel; the
 // handle sizing the panel alone and leaving the article 640px; the brand
 // across both columns of a framed header; the two landmarks and the keyboard
-// order. The shell fixture, which does not turn the section bar on, keeps
-// today's shell.
+// order. The crowded fixture, /fixtures/sections-crowded/, has a section bar
+// taller than the window: focus never hides an entry under the brand. The
+// shell fixture, which does not turn the section bar on, keeps today's shell.
 //
 // checkSections takes a Playwright browser and the address the built example
 // is served at; it throws listing every failure. check-browser.mjs runs it.
@@ -174,6 +175,12 @@ export async function checkSections(browser, base) {
     expect('brand: the panel starts below it', (await box(page, '[data-quire-sidebar]')).top, 52);
     const entry = await box(page, '[data-quire-section-bar] a');
     expect('brand: the section bar\'s entries start below it', entry.top >= 52, true);
+    expect('brand: the section bar\'s scroll box starts below it', JSON.stringify([(await box(page, '[data-quire-section-bar]')).top, (await box(page, '[data-quire-section-bar]')).height]), '[52,848]');
+    await page.evaluate(() => document.documentElement.setAttribute('data-sidebar-collapsed', ''));
+    expect('brand: a collapsed panel hides it', await page.$eval('[data-quire-sidebar-brand]', (element) => getComputedStyle(element).display), 'none');
+    expect('brand: the section bar then fills the window\'s height', JSON.stringify([(await box(page, '[data-quire-section-bar]')).top, (await box(page, '[data-quire-section-bar]')).height]), '[0,900]');
+    expect('brand: its entries still start below the header\'s row', (await box(page, '[data-quire-section-bar] a')).top >= 52, true);
+    expect('brand: the header starts after the section bar', await headerMargin(page), '80px');
     await page.done();
   }
 
@@ -195,6 +202,35 @@ export async function checkSections(browser, base) {
       if (region && regions.at(-1) !== region) regions.push(region);
     }
     expect('keyboard: the order of the columns', regions.slice(0, 3).join(' → '), 'bar → panel → article');
+    await page.done();
+  }
+
+  // The crowded fixture, a section bar taller than the window.
+  const crowded = '/fixtures/sections-crowded';
+
+  // Reverse-tabbing through a section bar taller than the window, every entry
+  // that takes focus shows whole, below the brand's cell.
+  {
+    const page = await open(`${crowded}/`, { width: 1440, height: 768 });
+    const brand = await box(page, '[data-quire-sidebar-brand]');
+    expect('crowded: the section bar overflows', await page.$eval('[data-quire-section-bar]', (element) => element.scrollHeight > element.clientHeight), true);
+    await page.focus('[data-quire-sidebar] nav a');
+    const hidden = [];
+    const count = await page.$$eval('[data-quire-section-bar] a', (links) => links.length);
+    for (let step = 0; step < count; step += 1) {
+      await page.keyboard.press('Shift+Tab');
+      const focused = await page.evaluate(() => {
+        const element = document.activeElement;
+        const { top, bottom } = element.getBoundingClientRect();
+        return { title: element.matches('[data-quire-section-bar] a') ? element.title : null, top, bottom };
+      });
+      if (focused.title === null) {
+        hidden.push(`step ${step + 1} left the section bar`);
+        break;
+      }
+      if (focused.top < brand.bottom || focused.bottom > 768) hidden.push(`${focused.title} at ${Math.round(focused.top)}-${Math.round(focused.bottom)}`);
+    }
+    expect('crowded: reverse-tabbing shows each entry below the brand', hidden.join(', '), '');
     await page.done();
   }
 

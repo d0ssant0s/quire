@@ -182,8 +182,10 @@ the panel alone, with the sidebar's stored width; at its most it leaves the
 article 640px after the section bar and, while it shows, the contents rail. In
 a framed shell the `brand` slot heads the section bar and the panel together.
 The section bar is a navigation landmark of its own, and keyboard focus runs
-through it, then the panel, then the article. Below the desktop width the
-section bar is hidden for now and the panel is the drawer.
+through it, then the panel, then the article. Under the brand the section bar
+scrolls in a box that starts below it, so no entry hides behind the brand.
+Below the desktop width the section bar is hidden for now and the panel is the
+drawer.
 `/fixtures/sections/` in the example shows it.
 
 ## Contents and NarrowContents
