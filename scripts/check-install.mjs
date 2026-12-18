@@ -23,8 +23,10 @@ const { dependencies } = JSON.parse(readFileSync(join(root, 'examples/basic/pack
 const astro = dependencies.astro;
 const tailwindcss = dependencies.tailwindcss;
 const mermaidVersion = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).devDependencies.mermaid;
-// The unified processor a site may choose over Sätteri; it moves with astro.
-const markdownRemark = astro;
+// The unified processor a site may choose over Sätteri, at a release inside
+// the astro version's peer range; it no longer moves in step with astro's own
+// version, so it is pinned here.
+const markdownRemark = '7.4.0';
 
 const npm = process.env.npm_execpath ? [process.execPath, process.env.npm_execpath] : ['npm'];
 function run(cwd, command, args, what) {
