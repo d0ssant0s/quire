@@ -441,8 +441,11 @@ or one that fails the check stays a highlighted code block, and the build warns
 with the file and line, unless the browser draws it (below). Other code fences
 are untouched. `click` lines are ignored: a diagram has no links. The layout is
 beautiful-mermaid's and can differ from mermaid.js's for the same source. The
-integration needs Astro's default Markdown processor, Sätteri; with another, it
-warns and draws nothing.
+integration works with Astro's default Markdown processor, Sätteri, and with
+the unified (remark) processor from `@astrojs/markdown-remark`, which Astro
+picks when a site sets `markdown.remarkPlugins`. Under unified it draws
+Markdown pages only; mermaid blocks in MDX stay code blocks. With any other
+processor it warns and draws nothing.
 
 The renderer lays out with [elkjs](https://github.com/kieler/elkjs), licensed
 EPL-2.0 or GPL-3.0-or-later; it runs only in the site's build, and the pages
@@ -576,8 +579,10 @@ mise exec -- npm run release -- 0.3.0
 git push origin main v0.3.0
 ```
 
-The script refuses a commit since the previous release that isn't a
-conventional commit, a release with nothing for the changelog, and a version
+Before 1.0, features and fixes take the next patch version and only a breaking
+change raises the minor, so sites on a `^0.x.y` range get both without
+editing it. The script refuses a commit since the previous release that isn't
+a conventional commit, a release with nothing for the changelog, and a version
 that doesn't mark a breaking change (a minor version before 1.0, a major one
 after). It runs the checks, sets the version, writes the version's changelog
 section, commits and tags. Pushing is the separate step that makes the release
