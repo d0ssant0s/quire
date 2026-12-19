@@ -120,7 +120,7 @@ import NoteEditor from '../components/NoteEditor.vue';
     <li>Opening moves focus into the dialog: to the first field marked <code>autofocus</code> that can take focus, otherwise to Close. A disabled field is passed over. A screen reader announces a dialog with the title as its name, and the description when there is one.</li>
     <li>Tab and Shift+Tab cycle through the dialog's controls and never leave it. The rest of the page is hidden from assistive technology, takes no clicks and does not scroll.</li>
     <li>Close, Escape and a click outside close the dialog once, with <code>update:open</code> and <code>false</code>. None of them submits a form.</li>
-    <li>Focus returns to the trigger, whether the dialog closed itself or the site closed it after saving. A dialog opened through <code>open</code> without a trigger returns focus to what had it.</li>
+    <li>Focus returns to the element that had it when the dialog opened, or to the trigger, whether the dialog closed itself or the site closed it after saving. A dialog that a button elsewhere opened through <code>open</code> returns focus to that button.</li>
   </ul>
 
   <h2 id="forms">Forms</h2>

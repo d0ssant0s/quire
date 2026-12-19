@@ -491,8 +491,8 @@ Opening moves focus to the first field marked `autofocus` that can take focus,
 otherwise to Close, and a screen reader announces a dialog named by the title.
 Tab and Shift+Tab stay inside while the rest of the page is hidden from
 assistive technology, takes no clicks and does not scroll. Close, Escape and a
-click outside close it without submitting, and focus returns to the trigger.
-The title and Close stay
+click outside close it without submitting, and focus returns to the element
+that had it when the dialog opened, or to the trigger. The title and Close stay
 at the top and the actions at the foot while a long body scrolls, so Close is
 in reach on a phone. Give the site's own non-submit buttons `type="button"`.
 
