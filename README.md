@@ -27,7 +27,7 @@ are only on `main`:
 - translated built-in text through a `labels` object, described in
   [docs/localization.md](docs/localization.md).
 
-Section navigation, a section bar beside a section panel on a desktop, is
+Section navigation, a section bar beside a section panel, is
 available since 0.10.3. Until that release is tagged, it is only on `main`.
 
 quire's documentation is a site built with quire: the example in
