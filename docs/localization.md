@@ -10,8 +10,7 @@ site's other translations, and passed to a Vue island as a prop. quire adds no
 dependency for it: plural forms and numbers come from the browser's and
 Node's `Intl`.
 
-Labels are available since 0.10.2. Until that release is tagged, they are only
-on `main`; [CHANGELOG.md](../CHANGELOG.md) lists every release that exists.
+Labels are available since 0.10.2; [CHANGELOG.md](../CHANGELOG.md) lists every release that exists.
 
 `examples/basic/src/pages/localized.astro` puts the shell, the copy controls,
 search, the glossary tools and the diagrams into German this way. The reading

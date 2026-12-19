@@ -18,8 +18,7 @@ Tailwind and dual-theme code highlighting into the build, an opt-in
 integration that draws Mermaid diagrams, and three Vue components: search, a
 glossary filter and a glossary definition dialog.
 
-Two features are available since 0.10.2. Until that release is tagged, they
-are only on `main`:
+Two features are available since 0.10.2:
 
 - the reading components, `Callout`, `Breadcrumbs`, `PageNav`, `Tabs`,
   `TabItem` and `CodeTabs`, and print styles, described in

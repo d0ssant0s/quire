@@ -109,6 +109,4 @@ every release that exists.
 | `Callout`, `Breadcrumbs`, `PageNav`, `Tabs`, `TabItem`, `CodeTabs` and print styles | 0.10.2 |
 | Translated built-in text with `labels` | 0.10.2 |
 
-A site on `^0.10.1` gets the 0.10.2 features through `npm update` once that
-release is tagged. Until then they exist only on `main`; try them in a site
-linked to a local clone.
+A site on `^0.10.1` gets the 0.10.2 features through `npm update`.

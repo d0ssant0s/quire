@@ -7,8 +7,7 @@ the theme switch, and has English defaults that a prop replaces. Their styles
 live in `styles/reading.css`, which `theme.css` already imports, so a site
 that imports `theme.css` needs no extra stylesheet.
 
-They are available since 0.10.2. Until that release is tagged, they are only
-on `main`; [CHANGELOG.md](../CHANGELOG.md) lists every release that exists.
+They are available since 0.10.2; [CHANGELOG.md](../CHANGELOG.md) lists every release that exists.
 
 The documentation site in `examples/basic` shows all of them working, with
 their code, on one page, `examples/basic/src/pages/reading.astro` (served at
