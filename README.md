@@ -59,6 +59,11 @@ or, written into `package.json` by hand:
 }
 ```
 
+The lower end of the Astro range is tested: `check` builds and type-checks a
+site that installs the packed package beside the lowest Astro that the
+`astro` peer range in `package.json` admits, besides the Astro the example
+uses.
+
 The site's lockfile records the exact commit, and `npm update
 @d0ssant0s/quire` moves it to the newest release in the range. To work on
 quire and a site together, `npm link` the site to a local clone; link nothing a
@@ -637,7 +642,9 @@ integration draws, leaves as code and lets through, and builds sites that
 install the packed package, with `mermaid()` and with `mermaid({ browser: true })`,
 which must stop when the site lacks mermaid, and a documentation site with the
 whole page shell and an MDX page, whose diagram Sätteri draws and the unified
-processor leaves as code. See
+processor leaves as code. One more such site takes the lowest Astro of the
+`astro` peer range, read from `package.json`, and must build and pass
+`astro check`. See
 [CONTRIBUTING.md](CONTRIBUTING.md) for the commit hook and optional external
 deny-list.
 
