@@ -7,7 +7,7 @@
 //
 // The sites: with `quire({ vue: true })` and a hydrated Search.vue, both with
 // an endpoint and wrapped by a site component that passes a `pagefindSource`,
-// which must build and ship the islands; with `quire()` and no components, whose
+// and a site component that wraps Dialog, which must build and ship the islands; with `quire()` and no components, whose
 // pages must ship no script at all; with `quire()` and `mermaid()`, whose
 // Markdown page must have its diagram drawn as SVG and ship no script; with
 // `mermaid({ browser: true })`; and a documentation site with the whole page
@@ -85,8 +85,9 @@ try {
 import '../styles/site.css';
 import Search from '@d0ssant0s/quire/vue/Search.vue';
 import Indexed from '../components/Indexed.vue';
+import Confirm from '../components/Confirm.vue';
 ---
-<html lang="en"><head><title>vue</title></head><body><Search client:load endpoint="/api/search" /><Indexed client:load /></body></html>
+<html lang="en"><head><title>vue</title></head><body><Search client:load endpoint="/api/search" /><Indexed client:load /><Confirm client:load /></body></html>
 `,
     // The wrapper a site writes to give Search a function, which an Astro page cannot pass.
     files: {
@@ -96,6 +97,18 @@ import { pagefindSource } from '@d0ssant0s/quire/search';
 const source = pagefindSource('/pagefind/', { filter: 'kind' });
 </script>
 <template><Search :source="source" /></template>
+`,
+      // A site component with quire's Dialog, its trigger and its actions.
+      'src/components/Confirm.vue': `<script setup lang="ts">
+import Dialog from '@d0ssant0s/quire/vue/Dialog.vue';
+</script>
+<template>
+  <Dialog title="Confirm" :labels="{ dialog: { close: 'Fermer' } }">
+    <template #trigger><button type="button">Confirm</button></template>
+    <p>Sure?</p>
+    <template #actions="{ close }"><button type="button" @click="close">OK</button></template>
+  </Dialog>
+</template>
 `,
     },
   });
@@ -374,6 +387,8 @@ const labels: QuireLabels = { locale: 'en' };
     const html = readFileSync(join(withVue, 'dist/index.html'), 'utf8');
     if (!html.includes('<astro-island')) fail('quire({ vue: true }): the page has no hydrated Search island');
     if (!html.includes('component-url="/_astro/Indexed.')) fail('quire({ vue: true }): the page has no island for the site component that passes a pagefindSource');
+    if (!html.includes('component-url="/_astro/Confirm.')) fail('quire({ vue: true }): the page has no island for the site component that wraps Dialog');
+    if (!/<button type="button" aria-haspopup="dialog"[^>]*>Confirm<\/button>/.test(html)) fail('quire({ vue: true }): Dialog did not render its trigger', html.slice(html.indexOf('<body')));
     if (files(withVue, '.js').length === 0) fail('quire({ vue: true }): the build emitted no script for the island');
   }
 

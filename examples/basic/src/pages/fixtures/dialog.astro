@@ -1,0 +1,8 @@
+---
+import Bare from '../../fixtures/layouts/Bare.astro';
+import LongFormDialog from '../../fixtures/components/LongFormDialog.vue';
+---
+<Bare title="Dialog">
+  <p class="mt-2 text-muted">A form dialog with a long body, for the dialog's browser checks.</p>
+  <LongFormDialog client:load />
+</Bare>

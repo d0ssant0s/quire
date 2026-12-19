@@ -13,8 +13,8 @@ Node's `Intl`.
 Labels are available since 0.10.2; [CHANGELOG.md](../CHANGELOG.md) lists every release that exists.
 
 `examples/basic/src/pages/localized.astro` puts the shell, the copy controls,
-search, the glossary tools and the diagrams into German this way. The reading
-components are not among them; see below.
+search, the glossary tools, a dialog and the diagrams into German this way.
+The reading components are not among them; see below.
 
 ## Passing labels
 
@@ -52,9 +52,17 @@ therefore keep one object per language and pass it everywhere:
 | `ArticleControls` | `article` |
 | `Search.vue` | `search` |
 | `GlossaryFilter.vue`, `GlossaryDefinition.vue` | `glossary` |
+| `Dialog.vue` | `dialog` |
 | `mermaid()` integration, `renderMermaidFigure`, `pendingTags` | `diagram` |
 
 `Header` passes its labels on to the `ThemeSwitch` and `SkipLink` it renders.
+
+A component with built-in text of its own reads a section named after it,
+with English defaults for every key, as `Dialog.vue` reads `dialog`. A new
+component adds its own section rather than borrowing another's, so a
+translation of one never changes the other. Text the site writes into a
+component, such as `Dialog`'s `title` and the content of its slots, is the
+site's, and the labels object does not touch it.
 
 The reading components, `Callout`, `Breadcrumbs`, `PageNav`, `Tabs`,
 `TabItem` and `CodeTabs`, take no `labels` object. Their text comes from props
@@ -76,8 +84,8 @@ never leaves a control without a name.
 
 The types are exported from `@d0ssant0s/quire`: `QuireLabels`, `Plural`,
 `ShellLabels`, `ContentsLabels`, `ArticleLabels`, `SearchLabels`,
-`GlossaryLabels` and `DiagramLabels`. A site's Vue code can also import
-`QuireLabels`, `Plural` and `SearchLabels` from `@d0ssant0s/quire/search`.
+`GlossaryLabels`, `DialogLabels` and `DiagramLabels`. A site's Vue code can
+also import `QuireLabels`, `Plural` and `SearchLabels` from `@d0ssant0s/quire/search`.
 
 ## Placeholders, plural forms and the locale
 
@@ -190,6 +198,16 @@ writes them in the site's language.
 | `avoid` | Avoid: | |
 | `more` | Read the full glossary | |
 
+### `dialog`
+
+Since 0.10.4.
+
+| Key | English | Fills |
+|---|---|---|
+| `close` | Close | the name and tooltip of the button that closes the dialog |
+
+The title, the description and the actions are the site's own text.
+
 ### `diagram`
 
 | Key | English | Fills |
@@ -237,6 +255,7 @@ as the localized example does.
 - The key names in `menuTitle`'s `{shortcut}` are ⌘B and Ctrl+B. A label may
   leave out `{shortcut}` and name the keys itself.
 - Text the site supplies stays the site's: navigation items, headings, search
-  results and filter names, glossary entries and diagram content.
+  results and filter names, glossary entries, a dialog's title, description,
+  body and actions, and diagram content.
 - Pagefind's own scripts and mermaid.js's drawing text are not quire's.
 - Console warnings and build messages stay English.

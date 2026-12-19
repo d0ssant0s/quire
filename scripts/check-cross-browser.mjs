@@ -2,8 +2,9 @@
 // a reader takes on every page, where an engine difference would break the
 // site. check-browser.mjs covers the details in Chromium; this covers only
 // the system scheme and the theme switch, the desktop shell and its menu,
-// the phone drawer, the documentation site's section bar, tabs, search and
-// the Mermaid diagrams drawn at build time and by mermaid.js in the browser.
+// the phone drawer, the documentation site's section bar, tabs, search,
+// the Mermaid diagrams drawn at build time and by mermaid.js in the browser,
+// and Dialog.
 //
 // BROWSERS lists the engines to run, comma-separated (default firefox,webkit);
 // `npx playwright install --with-deps firefox webkit` downloads them and the
@@ -12,6 +13,7 @@ import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
 import * as playwright from 'playwright';
+import { checkDialog } from './check-dialog.mjs';
 import { checkDocsSections } from './check-docs-sections.mjs';
 import { checkSectionDrawer } from './check-section-drawer.mjs';
 
@@ -181,6 +183,13 @@ async function journeys(name, browser) {
     problems.push(`${name}: mermaid.js drew ${await diagrams.locator(`${inBrowser} > svg`).count()} of the 2 diagrams left to the browser`);
   }
   await close(diagrams);
+
+  // Dialog: focus trapping, Escape and focus return, which engines handle differently.
+  try {
+    await checkDialog(browser, base);
+  } catch (error) {
+    problems.push(`${name}: ${error.message}`);
+  }
 }
 
 const ran = [];
@@ -210,4 +219,4 @@ if (problems.length > 0) {
   console.error(`check-cross-browser: ${problems.length} problem(s)\n${problems.map((problem) => `- ${problem}`).join('\n')}`);
   process.exit(1);
 }
-console.log(`check-cross-browser: themes, theme switch, desktop shell and menu, phone drawer, the documentation site's section bar, tabs, search and diagrams ok in ${ran.join(' and ')}`);
+console.log(`check-cross-browser: themes, theme switch, desktop shell and menu, phone drawer, the documentation site's section bar, tabs, search, diagrams and Dialog ok in ${ran.join(' and ')}`);

@@ -29,6 +29,9 @@ Two features are available since 0.10.2:
 Section navigation, a section bar beside a section panel, is
 available since 0.10.3.
 
+`Dialog`, a modal for a short task such as a form or a confirmation, is
+available since 0.10.4; see [Dialog](#dialog).
+
 quire's documentation is a site built with quire: the example in
 `examples/basic`. It covers installing, composing a page, theming, every
 component with a working example and copyable code, search, the glossary,
@@ -274,6 +277,7 @@ site's, which passes the function to quire's.
 | Component | What it does |
 | --- | --- |
 | `Search` | A search dialog opened from the header, with Ctrl+K or ⌘K, or by the site's own code. Its answers come from an `endpoint` or a `source` function |
+| `Dialog` | A modal dialog with the site's trigger, title, body and actions, for a form, a confirmation or a passage |
 
 ### Search
 
@@ -449,6 +453,52 @@ It emits `close` on Close, Escape or a click outside; the site then sets
 
 ```vue
 <GlossaryDefinition :entry="entry" url="/glossary/" @close="entry = null" />
+```
+
+### Dialog
+
+**`Dialog`** (`@d0ssant0s/quire/vue/Dialog.vue`), since 0.10.4, is a modal
+dialog for a short task, so a reader can finish it without leaving the
+article. The site supplies the trigger, the title, the body and the actions,
+and decides what saving and cancelling do; quire opens and closes the dialog
+and handles focus. Because the actions run the site's code, the dialog sits in
+a Vue component of the site's own, which a page hydrates. The documentation
+site's Dialog page, `/dialog/` (source in
+[examples/basic/src/pages/dialog.astro](examples/basic/src/pages/dialog.astro)),
+has the working note editor, a confirmation and copyable code.
+
+| Prop | |
+| --- | --- |
+| `title` | The heading, which also names the dialog for screen readers. Required |
+| `description` | A sentence under the title that also describes the dialog |
+| `v-model:open` | Whether the dialog is open. Default `false`; without `v-model` the dialog keeps the state itself |
+| `form` | Make the dialog a `<form>` around the body and the actions; submitting emits `submit` instead of loading a page |
+| `labels` | Close's name in the site's language, from the `dialog` section; see [docs/localization.md](docs/localization.md) |
+
+Other attributes go on the dialog element. Slots: `trigger`, one element such
+as a `button` that opens the dialog; the default slot, the body, which scrolls;
+and `actions`, the buttons along the foot. The body and the actions receive
+`close`. It emits `update:open` once per change and, with `form`, `submit`
+with the `SubmitEvent`; the site saves, then sets `open` to `false`.
+
+Opening moves focus to the first field marked `autofocus`, otherwise to Close,
+and a screen reader announces a dialog named by the title. Tab and Shift+Tab
+stay inside while the rest of the page is hidden from assistive technology,
+takes no clicks and does not scroll. Close, Escape and a click outside close it
+without submitting, and focus returns to the trigger. The title and Close stay
+at the top and the actions at the foot while a long body scrolls, so Close is
+in reach on a phone. Give the site's own non-submit buttons `type="button"`.
+
+```vue
+<Dialog :open="editing" title="Edit note" form @update:open="edit" @submit="save">
+  <template #trigger><button type="button">Edit note</button></template>
+  <label for="note-text">Note</label>
+  <textarea id="note-text" v-model="draft" autofocus required />
+  <template #actions="{ close }">
+    <button type="button" @click="close">Cancel</button>
+    <button type="submit">Save</button>
+  </template>
+</Dialog>
 ```
 
 ## Article controls
@@ -639,8 +689,8 @@ that bypasses the tokens, packs the package and verifies that it ships `LICENSE`
 and `THIRD-PARTY-NOTICES.md` and none of the repository's tooling.
 It checks public files for private tracker references, tests what the Mermaid
 integration draws, leaves as code and lets through, and builds sites that
-install the packed package, with `mermaid()` and with `mermaid({ browser: true })`,
-which must stop when the site lacks mermaid, and a documentation site with the
+install the packed package: with Search and Dialog islands, with `mermaid()`
+and with `mermaid({ browser: true })`, which must stop when the site lacks mermaid, and a documentation site with the
 whole page shell and an MDX page, whose diagram Sätteri draws and the unified
 processor leaves as code. One more such site takes the lowest Astro of the
 `astro` peer range, read from `package.json`, and must build and pass
@@ -686,7 +736,7 @@ system scheme, highlighted code, the shell at desktop and phone widths, the
 menu button on both, the theme switch and what it remembers, the current-page
 mark and the contents rail, the copy controls, tables scrolling in their frame, a linked source
 line, the scrollbars that show only when wanted, reduced motion, search against
-a stand-in endpoint and source, the glossary tools, the localized labels, and the
+a stand-in endpoint and source, the glossary tools, Dialog, the localized labels, and the
 Mermaid diagrams, drawn at build time and in the browser, in both themes, after
 a theme switch, without script and on a phone. On the documentation site it
 follows every link from the home page and checks that each page and fragment
@@ -705,7 +755,9 @@ phone drawer, the section bar, and diagrams drawn at build time and by
 mermaid.js. It follows a link into a hidden tab panel, moves between tabs
 with the keyboard, and checks that synced sets remember the choice on reload.
 It also opens search with Ctrl+K, types a query and opens a Pagefind result
-on another page with Enter. `BROWSERS` picks the engines, comma-separated:
+on another page with Enter, and runs Dialog's keyboard, pointer and phone
+journeys from `scripts/check-dialog.mjs`, which `check:browser` runs in
+Chromium too. `BROWSERS` picks the engines, comma-separated:
 
 ```sh
 mise exec -- npx playwright install --with-deps firefox webkit   # once

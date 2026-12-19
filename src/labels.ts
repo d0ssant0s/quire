@@ -121,6 +121,12 @@ export interface GlossaryLabels {
   more: string;
 }
 
+/** Dialog. */
+export interface DialogLabels {
+  /** The name and tooltip of the button that closes the dialog. */
+  close: string;
+}
+
 /** The Mermaid integration and the diagrams it leaves to the browser. */
 export interface DiagramLabels {
   /** The disclosure that holds a diagram's source. */
@@ -147,6 +153,7 @@ export interface QuireLabels {
   article?: Partial<ArticleLabels>;
   search?: Partial<SearchLabels>;
   glossary?: Partial<GlossaryLabels>;
+  dialog?: Partial<DialogLabels>;
   diagram?: Partial<DiagramLabels>;
 }
 
@@ -217,6 +224,10 @@ export const glossaryLabels: GlossaryLabels = {
   closeLabel: 'Close definition',
   avoid: 'Avoid:',
   more: 'Read the full glossary',
+};
+
+export const dialogLabels: DialogLabels = {
+  close: 'Close',
 };
 
 export const diagramLabels: DiagramLabels = {
