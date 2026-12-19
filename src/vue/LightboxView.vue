@@ -10,7 +10,8 @@
 // with them, so a drawing's title, description and markers point at the copy
 // and the page never holds an id twice. While the view is open, a figure
 // drawn again, as mermaid.js does when the scheme changes, is copied again.
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId } from 'vue';
+// Closing puts the page back where it was on opening, as described at toggle.
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId } from 'vue';
 import Dialog from './Dialog.vue';
 import { lightboxLabels, resolve, type QuireLabels } from '../labels';
 
@@ -127,9 +128,28 @@ function setView(element: unknown) {
   fill(element);
 }
 
+// Where the page was scrolled when the view opened. Dialog locks the page's
+// scrolling, which removes a scrollbar that takes room, such as the 6px one
+// the theme draws. WebKit measures width media queries without that
+// scrollbar, so a page within its width under a breakpoint crosses it: at
+// 1280px the contents disclosure above the article hides, and WebKit's
+// scroll anchoring moves the page up with the article. On closing the
+// disclosure returns but the page does not, so the reader would lose their
+// place. Once the dialog is gone and the page scrolls again, the page goes
+// back to where it was.
+let position: { left: number; top: number } | undefined;
+
 function toggle(value: boolean) {
-  if (value) update();
+  if (value) {
+    update();
+    position ??= { left: window.scrollX, top: window.scrollY };
+  }
   open.value = value;
+  if (!value && position) {
+    const { left, top } = position;
+    position = undefined;
+    void nextTick(() => window.scrollTo({ left, top, behavior: 'instant' }));
+  }
 }
 
 onMounted(() => {
