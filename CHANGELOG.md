@@ -8,6 +8,16 @@ since the previous release, grouped as Breaking changes, Features, Changed,
 Fixed and Security; `npm run changelog` shows the next one. The release page
 on GitHub carries the same section.
 
+## 0.10.3 (2026-12-19)
+
+### Features
+
+- **shell:** add an opt-in section bar beside a section panel
+- **shell:** collapse the section panel alone and hide the menu without one
+- **shell:** show the section bar beside the panel in the phone drawer
+
+[All commits](https://github.com/d0ssant0s/quire/compare/v0.10.2...v0.10.3)
+
 ## 0.10.2 (2026-12-18)
 
 ### Features
