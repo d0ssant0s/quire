@@ -11,7 +11,7 @@ Plan, write an ADR, track an issue, or ask for independent review only when the 
 - Registry publication is prohibited. Keep the package private; sites install tagged releases from Git, as `README.md` describes.
 - `examples/basic/` owns the consuming Astro site and demonstration pages.
 - `scripts/` owns reference, style, package-license, and browser checks, and hook setup.
-- `README.md` describes current behavior and identifies planned features; no domain glossary, design notes, or ADR directory exists yet.
+- `README.md` describes current behavior and identifies planned features; `docs/GLOSSARY.md` holds the domain glossary. No design notes or ADR directory exists yet.
 - Small changes go straight to implementation. For coordination, dependencies, or a durable queue, use the [issue tracker](docs/agents/issue-tracker.md).
 - Standards: `se-standards` profile `shared`; no language profile applies to TypeScript, JavaScript, Astro, or CSS.
 <!-- se-managed:end -->
