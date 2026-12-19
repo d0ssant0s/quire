@@ -3,9 +3,10 @@
 // with the keyboard and the pointer, saved and cancelled, with focus returning
 // to its trigger; the confirmation; Close, Escape and a click outside on a form
 // dialog, each closing once and none submitting, while Enter in a field submits
-// without leaving the page; the long body at phone width, with Close and the
-// actions in reach; the tokens in both themes; and Close's name in English and
-// from the localized page's labels.
+// without leaving the page; a dialog whose autofocus field is disabled, with
+// the site's own id and description; the long body at phone width, with Close
+// and the actions in reach; the tokens in both themes; and Close's name in
+// English and from the localized page's labels.
 import assert from 'node:assert/strict';
 
 export async function checkDialog(browser, base) {
@@ -39,6 +40,19 @@ export async function checkDialog(browser, base) {
     }
   };
   const inside = (page) => page.evaluate(() => Boolean(document.activeElement?.closest('[data-quire-dialog]')));
+  // The focused control, named as a reader would: Close by its label, a field by its id, a button by its text.
+  const at = (page) => page.evaluate(() => {
+    const element = document.activeElement;
+    if (!element?.closest('[data-quire-dialog]')) return `outside the dialog: ${element?.outerHTML.slice(0, 60) ?? null}`;
+    return element.getAttribute('aria-label') ?? (element.id || element.textContent.trim());
+  });
+  // Each press moves focus to the next control in the list, which ends where it starts.
+  const goesRound = async (page, key, order, what) => {
+    for (const [step, wanted] of order.entries()) {
+      await page.keyboard.press(key);
+      assert.equal(await at(page), wanted, `${what}: ${key} ${step + 1} times`);
+    }
+  };
   // Open once focus is inside. Reka listens for a click outside from a timer it
   // sets on opening; a timer set now runs after it, so a click from here on counts.
   const ready = async (page, what) => {
@@ -115,6 +129,7 @@ export async function checkDialog(browser, base) {
     await docs.locator('[data-reset-note]').click();
     await docs.getByRole('dialog', { name: 'Reset the note?' }).waitFor({ timeout: 3000 });
     await focused(docs, '[data-quire-dialog-close]', 'a dialog without autofocus focuses Close');
+    assert.equal(await dialog(docs).getAttribute('aria-describedby'), null, 'a dialog without a description has no aria-describedby');
     await docs.getByRole('button', { name: 'Reset', exact: true }).click();
     await closed(docs, 'Reset');
     assert.equal(await note(), original, 'Reset restores the note');
@@ -153,6 +168,23 @@ export async function checkDialog(browser, base) {
     await form.keyboard.press('Escape');
     await closed(form, 'Escape after submitting');
     assert.deepEqual(await count(), { submits: 1, closes: 5 }, 'Escape after a submit closes once more and submits nothing');
+
+    // A disabled field marked autofocus cannot take focus, so Close does, and
+    // Tab stays inside rather than reaching the buttons around the trigger.
+    const disabledTrigger = form.locator('[data-disabled-trigger]');
+    await disabledTrigger.click();
+    await focused(form, '[data-quire-dialog-close]', 'a dialog whose autofocus field is disabled focuses Close');
+    await goesRound(form, 'Tab', ['Done', 'Close', 'Done'], 'the dialog with a disabled field');
+    await goesRound(form, 'Shift+Tab', ['Close', 'Done', 'Close'], 'the dialog with a disabled field');
+    // The site's id is the one the trigger controls, and its aria-describedby describes the dialog.
+    assert.equal(await dialog(form).getAttribute('id'), 'disabled-field-dialog', "the dialog keeps the site's id");
+    assert.equal(await disabledTrigger.getAttribute('aria-controls'), 'disabled-field-dialog', "the trigger controls the site's id");
+    const describedBySite = await dialog(form).evaluate((element) => document.getElementById(element.getAttribute('aria-describedby'))?.textContent);
+    assert.equal(describedBySite, 'The only field marked autofocus is disabled.', "the site's aria-describedby describes the dialog");
+    await form.keyboard.press('Escape');
+    await closed(form, 'Escape in the dialog with a disabled field');
+    await focused(form, '[data-disabled-trigger]', 'after Escape in the dialog with a disabled field');
+    assert.equal(await disabledTrigger.getAttribute('aria-controls'), null, 'the closed dialog is controlled by nothing');
     assert.deepEqual(form.errors, [], 'the fixture raises no error');
 
     // At phone width the long body scrolls between the header and the actions,

@@ -1,14 +1,14 @@
 <script setup lang="ts">
 // A modal dialog whose content is the site's: a trigger, a title, a body and
 // actions. Reka's dialog supplies the focus trap, hides the rest of the page
-// from assistive technology, locks its scrolling and returns focus to the
-// trigger. The header with the title and Close, and the actions, stay in view
-// while the body scrolls, so a long body never pushes Close off a phone's
-// screen. With `form` the dialog is a form: the site's submit button in the
+// from assistive technology, locks its scrolling and returns focus to what had
+// it on opening, or to the trigger. The header with the title and Close, and
+// the actions, stay in view while the body scrolls, so a long body never
+// pushes Close off a phone's screen. With `form` the dialog is a form: the site's submit button in the
 // actions submits it, Enter in a field does too, and quire's own button never
 // does. Saving and cancelling are the site's; quire only opens and closes.
 import { DialogClose, DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, DialogTrigger } from 'reka-ui';
-import { computed } from 'vue';
+import { computed, useAttrs } from 'vue';
 import { dialogLabels, resolve, type QuireLabels } from '../labels';
 
 defineOptions({ inheritAttrs: false });
@@ -43,17 +43,33 @@ defineSlots<{
 
 const text = computed(() => resolve(dialogLabels, props.labels?.dialog));
 
+// Other attributes go on the dialog element. A site's own `id` renames it, so
+// the trigger's `aria-controls` follows; a site's own `aria-describedby`
+// describes it when there is no `description`. Without either, the dialog has
+// no `aria-describedby`, rather than one that points at nothing. `attrs` is
+// not reactive, so these run on each render rather than in `computed`.
+const attrs = useAttrs();
+const controls = () => (attrs.id ? { 'aria-controls': open.value ? attrs.id : undefined } : {});
+const content = () => (props.description || attrs['aria-describedby'] ? attrs : { ...attrs, 'aria-describedby': undefined });
+
 function close() {
   open.value = false;
 }
 
-// Reka focuses the first control, which is Close; a field marked `autofocus`
-// takes focus instead, so a form opens ready to type in.
+// Reka focuses the first control, which is Close; the first field marked
+// `autofocus` that takes focus does instead, so a form opens ready to type in.
+// A field that cannot take focus, such as a disabled one, is passed over, and
+// Reka still focuses Close when none can: focus never stays behind the dialog.
 function opened(event: Event) {
-  const field = event.target instanceof HTMLElement ? event.target.querySelector<HTMLElement>('[autofocus]') : null;
-  if (!field) return;
-  event.preventDefault();
-  field.focus();
+  const container = event.target;
+  if (!(container instanceof HTMLElement)) return;
+  for (const field of container.querySelectorAll<HTMLElement>('[autofocus]')) {
+    field.focus();
+    if (container.contains(document.activeElement)) {
+      event.preventDefault();
+      return;
+    }
+  }
 }
 
 function submitted(event: Event) {
@@ -65,13 +81,13 @@ function submitted(event: Event) {
 
 <template>
   <DialogRoot v-model:open="open">
-    <DialogTrigger v-if="$slots.trigger" as-child>
+    <DialogTrigger v-if="$slots.trigger" as-child v-bind="controls()">
       <slot name="trigger" />
     </DialogTrigger>
     <DialogPortal>
       <DialogOverlay class="fixed inset-0 z-50 bg-black/45" data-quire-dialog-overlay />
       <DialogContent
-        v-bind="{ ...$attrs, ...(description ? {} : { 'aria-describedby': undefined }) }"
+        v-bind="content()"
         :as="form ? 'form' : 'div'"
         data-quire-dialog
         class="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-card border border-line bg-surface leading-relaxed text-fg shadow-xl"

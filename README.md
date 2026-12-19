@@ -479,17 +479,20 @@ has the working note editor, a confirmation and copyable code.
 | `form` | Make the dialog a `<form>` around the body and the actions; submitting emits `submit` instead of loading a page |
 | `labels` | Close's name in the site's language, from the `dialog` section; see [docs/localization.md](docs/localization.md) |
 
-Other attributes go on the dialog element. Slots: `trigger`, one element such
-as a `button` that opens the dialog; the default slot, the body, which scrolls;
-and `actions`, the buttons along the foot. The body and the actions receive
-`close`. It emits `update:open` once per change and, with `form`, `submit`
-with the `SubmitEvent`; the site saves, then sets `open` to `false`.
+Other attributes go on the dialog element; the trigger's `aria-controls`
+follows its `id`, and the site's own `aria-describedby` describes it when there
+is no `description`. Slots: `trigger`, one element such as a `button` that
+opens the dialog; the default slot, the body, which scrolls; and `actions`, the
+buttons along the foot. The body and the actions receive `close`. It emits
+`update:open` once per change and, with `form`, `submit` with the
+`SubmitEvent`; the site saves, then sets `open` to `false`.
 
-Opening moves focus to the first field marked `autofocus`, otherwise to Close,
-and a screen reader announces a dialog named by the title. Tab and Shift+Tab
-stay inside while the rest of the page is hidden from assistive technology,
-takes no clicks and does not scroll. Close, Escape and a click outside close it
-without submitting, and focus returns to the trigger. The title and Close stay
+Opening moves focus to the first field marked `autofocus` that can take focus,
+otherwise to Close, and a screen reader announces a dialog named by the title.
+Tab and Shift+Tab stay inside while the rest of the page is hidden from
+assistive technology, takes no clicks and does not scroll. Close, Escape and a
+click outside close it without submitting, and focus returns to the trigger.
+The title and Close stay
 at the top and the actions at the foot while a long body scrolls, so Close is
 in reach on a phone. Give the site's own non-submit buttons `type="button"`.
 
