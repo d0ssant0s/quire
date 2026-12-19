@@ -133,6 +133,20 @@ export interface PopoverLabels {
   close: string;
 }
 
+/** Lightbox. */
+export interface LightboxLabels {
+  /** The button beside an image that opens its enlarged view. */
+  enlargeImage: string;
+  /** The button beside a diagram that opens its enlarged view. */
+  enlargeDiagram: string;
+  /** The enlarged view's title for an image without alternative text, when the site gives no `title`. */
+  image: string;
+  /** The enlarged view's title for a diagram without a title, when the site gives no `title`. */
+  diagram: string;
+  /** The name and tooltip of the button that closes the enlarged view. */
+  close: string;
+}
+
 /** The Mermaid integration and the diagrams it leaves to the browser. */
 export interface DiagramLabels {
   /** The disclosure that holds a diagram's source. */
@@ -161,6 +175,7 @@ export interface QuireLabels {
   glossary?: Partial<GlossaryLabels>;
   dialog?: Partial<DialogLabels>;
   popover?: Partial<PopoverLabels>;
+  lightbox?: Partial<LightboxLabels>;
   diagram?: Partial<DiagramLabels>;
 }
 
@@ -238,6 +253,14 @@ export const dialogLabels: DialogLabels = {
 };
 
 export const popoverLabels: PopoverLabels = {
+  close: 'Close',
+};
+
+export const lightboxLabels: LightboxLabels = {
+  enlargeImage: 'Enlarge image',
+  enlargeDiagram: 'Enlarge diagram',
+  image: 'Image',
+  diagram: 'Diagram',
   close: 'Close',
 };
 

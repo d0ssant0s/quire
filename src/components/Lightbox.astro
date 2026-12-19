@@ -1,0 +1,25 @@
+---
+// Lightbox: lets a reader enlarge one image or diagram in a modal view without
+// leaving the article. The slot is the site's figure, which stays static
+// markup on the page, readable without script and printed as it is. After it
+// comes a small island, LightboxView.vue, with the button that opens the
+// enlarged view: a quire Dialog holding a copy of the image or drawing and
+// its caption. Needs `quire({ vue: true })`.
+import type { QuireLabels } from '../labels';
+import LightboxView from '../vue/LightboxView.vue';
+
+interface Props {
+  /** What the button calls the figure: "Enlarge image" or "Enlarge diagram". By default a drawing (`svg`) is a diagram and anything else an image. */
+  kind?: 'image' | 'diagram';
+  /** The enlarged view's title, which names it for screen readers. By default the image's alternative text or the diagram's title. */
+  title?: string;
+  /** The site's text for the button and the view's Close, from the `lightbox` section; see docs/localization.md. */
+  labels?: QuireLabels;
+}
+
+const { kind, title, labels } = Astro.props;
+---
+<div data-quire-lightbox>
+  <slot />
+  <LightboxView client:idle kind={kind} title={title} labels={labels} />
+</div>

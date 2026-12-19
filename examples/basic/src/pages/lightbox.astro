@@ -1,0 +1,186 @@
+---
+// Lightbox: enlarge one image or diagram without leaving the article, shown
+// on a wide diagram drawn at build time, one mermaid.js draws in the browser,
+// and an image with a caption.
+import type { MarkdownHeading } from 'astro';
+import Lightbox from '@d0ssant0s/quire/components/Lightbox.astro';
+import { pendingTags, renderMermaidFigure } from '@d0ssant0s/quire/mermaid';
+import Snippet from '../components/Snippet.astro';
+import Docs from '../layouts/Docs.astro';
+
+const headings: MarkdownHeading[] = [
+  { depth: 2, slug: 'try-it', text: 'Try it' },
+  { depth: 2, slug: 'images', text: 'Images' },
+  { depth: 2, slug: 'diagrams', text: 'Diagrams' },
+  { depth: 2, slug: 'api', text: 'Props and slot' },
+  { depth: 2, slug: 'view', text: 'The enlarged view' },
+  { depth: 2, slug: 'focus', text: 'Opening and closing' },
+  { depth: 2, slug: 'static', text: 'Without script and in print' },
+  { depth: 2, slug: 'labels', text: 'Translations' },
+];
+
+const wide = `flowchart LR
+  accTitle: How a page is built
+  accDescr: Markdown source is parsed, its diagrams are drawn and checked, styled from the tokens, and written as static HTML that is then indexed for search.
+  source[Markdown source] --> parse[Parse] --> render[Draw the diagrams] --> check[Check the SVG] --> style[Style from the tokens] --> html[Static HTML] --> index[Index for search]`;
+const sequence = `sequenceDiagram
+  accTitle: A reader enlarges a diagram
+  participant Reader
+  participant Page
+  participant View as Enlarged view
+  Reader->>Page: Activate Enlarge diagram
+  Page->>View: Copy the drawing
+  View-->>Reader: The larger drawing
+  Reader->>View: Escape
+  View-->>Page: Focus back on the button`;
+const figure = renderMermaidFigure(wide, 0);
+const [open, close] = pendingTags(sequence);
+const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+---
+<Docs
+  title="Lightbox"
+  description="Let a reader enlarge one image or diagram in a modal view and come back to the same place in the article. The figure stays on the page as it is, readable without script and printed once."
+  since="0.10.4"
+  headings={headings}
+>
+  <p>
+    <code>Lightbox</code> is an Astro component, <code>@d0ssant0s/quire/components/Lightbox.astro</code>, that wraps one of the site's figures and
+    adds a button that opens it larger in a quire <a href="/dialog/">Dialog</a>. The button is a Vue island, so the site turns Vue on with
+    <code>quire({'{ vue: true }'})</code> (see <a href="/install/">Install</a>).
+  </p>
+
+  <h2 id="try-it">Try it</h2>
+  <p>
+    Choose Enlarge diagram under the wide flowchart. Its drawing opens as large as the screen allows, with its title and description. Press Escape:
+    focus is back on the button and the page has not moved. The sequence diagram below it is drawn by mermaid.js in the browser, and its button
+    appears once the drawing does. The image works the same way and keeps its caption.
+  </p>
+  <div data-lightbox-demo="build">
+    <Lightbox><Fragment set:html={figure} /></Lightbox>
+  </div>
+  <div data-lightbox-demo="browser">
+    <Lightbox><Fragment set:html={`${open}<pre class="astro-code" data-language="mermaid"><code>${escape(sequence)}</code></pre>${close}`} /></Lightbox>
+  </div>
+  <div data-lightbox-demo="image">
+    <Lightbox>
+      <figure>
+        <img src="/images/page-shell.svg" width="1600" height="640" alt="The page shell: a header across the top, the section bar and section panel on the left, the article in the middle and the contents rail on the right." />
+        <figcaption>The page shell at 1600 pixels wide. On a phone the enlarged view scrolls sideways inside its frame.</figcaption>
+      </figure>
+    </Lightbox>
+  </div>
+
+  <h2 id="images">Images</h2>
+  <p>
+    Wrap the figure in <code>Lightbox</code>. The image keeps its <code>alt</code>, which also titles the enlarged view, and the caption goes in a
+    <code>figcaption</code>:
+  </p>
+  <Snippet code={`
+---
+import Lightbox from '@d0ssant0s/quire/components/Lightbox.astro';
+---
+<Lightbox>
+  <figure>
+    <img src="/images/page-shell.svg" width="1600" height="640" alt="The page shell: a header across the top, …" />
+    <figcaption>The page shell at 1600 pixels wide.</figcaption>
+  </figure>
+</Lightbox>
+`} />
+  <p>
+    A <code>picture</code> with several sources works too: the view copies the whole <code>picture</code>, sources and all.
+  </p>
+
+  <h2 id="diagrams">Diagrams</h2>
+  <p>
+    Markdown pages draw their Mermaid blocks through the <a href="/diagrams/">Mermaid integration</a>, and a page that wants a lightbox draws the
+    figure with the same functions, then wraps it. <code>renderMermaidFigure</code> draws a flowchart or state diagram at build time:
+  </p>
+  <Snippet code={`
+---
+import Lightbox from '@d0ssant0s/quire/components/Lightbox.astro';
+import { renderMermaidFigure } from '@d0ssant0s/quire/mermaid';
+
+const figure = renderMermaidFigure(\`flowchart LR
+  accTitle: How a page is built
+  accDescr: Markdown source is parsed, its diagrams are drawn and checked, …
+  source[Markdown source] --> parse[Parse] --> render[Draw the diagrams] --> html[Static HTML]\`);
+---
+<Lightbox><Fragment set:html={figure} /></Lightbox>
+`} />
+  <p>
+    Any other kind is left to mermaid.js, with <code>mermaid({'{ browser: true }'})</code> in the site's config. <code>pendingTags</code> gives the
+    tags quire puts around such a block, and the block inside them is the code a reader without script sees:
+  </p>
+  <Snippet code={`
+---
+import Lightbox from '@d0ssant0s/quire/components/Lightbox.astro';
+import { pendingTags } from '@d0ssant0s/quire/mermaid';
+
+const sequence = \`sequenceDiagram
+  accTitle: A reader enlarges a diagram
+  Reader->>Page: Activate Enlarge diagram\`;
+const [open, close] = pendingTags(sequence);
+const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+---
+<Lightbox>
+  <Fragment set:html={\`\${open}<pre data-language="mermaid"><code>\${escape(sequence)}</code></pre>\${close}\`} />
+</Lightbox>
+`} />
+  <p>A drawing of the site's own, an inline <code>svg</code> with a <code>title</code>, is a diagram too.</p>
+
+  <h2 id="api">Props and slot</h2>
+  <table>
+    <thead><tr><th>Prop</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>title</code></td><td>The enlarged view's title, which names it for screen readers. By default the image's <code>alt</code> or the diagram's title, else Image or Diagram</td></tr>
+      <tr><td><code>kind</code></td><td><code>'image'</code> or <code>'diagram'</code>: whether the button says Enlarge image or Enlarge diagram. By default a drawing (<code>svg</code>) is a diagram and anything else, such as a PNG of a chart, an image</td></tr>
+      <tr><td><code>labels</code></td><td>The button's words, the fallback titles and Close's name in the site's language, from the <code>lightbox</code> section; see <a href="#labels">Translations</a></td></tr>
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th>Slot</th><th>Holds</th></tr></thead>
+    <tbody>
+      <tr><td>default</td><td>
+        One figure: an <code>img</code> or <code>picture</code>, a figure from <code>renderMermaidFigure</code> or <code>pendingTags</code>, or an
+        inline <code>svg</code>, with an optional <code>figcaption</code>. quire reads the first image or drawing that is not inside a code block or a
+        disclosure, and the first caption
+      </td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="view">The enlarged view</h2>
+  <ul>
+    <li>The view holds a copy of the image or drawing and of the caption, never the figure itself, so the figure on the page stays as it was however often the view opens.</li>
+    <li>The copy keeps the image's alternative text and the diagram's title and description. Its ids get a suffix, and the references to them inside the copy follow, so the page never holds an id twice and the copy's description is its own.</li>
+    <li>The caption describes the view to screen readers as well as showing under the figure.</li>
+    <li>The view is as wide as the screen allows, up to 72rem. A drawing is at least its own size and grows with the view to twice that; an image is its own size, its <code>width</code> if it has one. Neither is stretched out of shape.</li>
+    <li>A figure wider than the view scrolls sideways inside its frame, and a tall one scrolls down inside the view, so it stays inspectable on a phone and the page itself never scrolls sideways.</li>
+    <li>Colours come from the tokens, in both themes. A diagram mermaid.js draws again when the scheme changes is copied again while the view is open.</li>
+  </ul>
+
+  <h2 id="focus">Opening and closing</h2>
+  <p>
+    The button opens the view with a click, a tap, Enter or Space, and a screen reader announces a dialog named by the title. Close, Escape and a click
+    outside close it, as with any <a href="/dialog/#focus">Dialog</a>: focus returns to the button and the page is where the reader left it.
+  </p>
+
+  <h2 id="static">Without script and in print</h2>
+  <p>
+    The figure is the page's own static markup. Without script it reads as it always did, and no button appears, because the button would do nothing.
+    For a diagram mermaid.js draws, the button appears once the drawing does; if the drawing fails, the code stays and so does the page without a button.
+  </p>
+  <p>
+    In print the figure prints once, as on the page: the button is left out, and so are the view and its backdrop if the reader prints while it is open.
+  </p>
+
+  <h2 id="labels">Translations</h2>
+  <p>
+    The button's words and Close's name come from the <code>lightbox</code> section of the <a href="/localization/">labels object</a>. The alternative
+    text, the titles, the descriptions and the captions are the site's own and stay as written:
+  </p>
+  <Snippet code={`
+<Lightbox labels={{ lightbox: { enlargeImage: 'Bild vergrößern', enlargeDiagram: 'Diagramm vergrößern', close: 'Schließen' } }}>
+  <Fragment set:html={figure} />
+</Lightbox>
+`} />
+</Docs>

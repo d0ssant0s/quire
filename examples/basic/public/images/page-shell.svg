@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="640" viewBox="0 0 1600 640" font-family="system-ui, sans-serif">
+  <rect width="1600" height="640" fill="#ffffff"/>
+  <rect x="0" y="0" width="64" height="640" fill="#eef0f3"/>
+  <rect x="64" y="0" width="1536" height="64" fill="#f6f7f9" stroke="#d5d9df"/>
+  <rect x="64" y="64" width="280" height="576" fill="#f6f7f9" stroke="#d5d9df"/>
+  <rect x="344" y="64" width="976" height="576" fill="#ffffff"/>
+  <rect x="1320" y="64" width="280" height="576" fill="#fafbfc" stroke="#d5d9df"/>
+  <g fill="#c4cad3"><rect x="16" y="24" width="32" height="32" rx="6"/><rect x="16" y="80" width="32" height="32" rx="6"/><rect x="16" y="136" width="32" height="32" rx="6"/></g>
+  <g fill="#1f2328" font-size="22">
+    <text x="96" y="40">Header: the site's name, search and the theme switch</text>
+    <text x="96" y="112">Section panel</text>
+    <text x="392" y="132" font-size="34" font-weight="600">Article</text>
+    <text x="1352" y="112">On this page</text>
+  </g>
+  <g fill="#59636e" font-size="18">
+    <text x="96" y="152">Install</text><text x="96" y="184">Compose a page</text><text x="96" y="216">Theming</text>
+    <text x="1352" y="152">Try it</text><text x="1352" y="184">Use it</text><text x="1352" y="216">Props and slot</text>
+    <text x="8" y="620" font-size="14">Section bar</text>
+  </g>
+  <g fill="#e4e7eb"><rect x="392" y="168" width="880" height="14" rx="7"/><rect x="392" y="198" width="820" height="14" rx="7"/><rect x="392" y="228" width="860" height="14" rx="7"/><rect x="392" y="258" width="640" height="14" rx="7"/></g>
+  <rect x="392" y="300" width="880" height="220" rx="10" fill="#f6f7f9" stroke="#d5d9df"/>
+  <text x="832" y="418" fill="#59636e" font-size="20" text-anchor="middle">A figure in the article</text>
+  <g fill="#e4e7eb"><rect x="392" y="552" width="860" height="14" rx="7"/><rect x="392" y="582" width="700" height="14" rx="7"/></g>
+</svg>

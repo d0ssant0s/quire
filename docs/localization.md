@@ -13,7 +13,7 @@ Node's `Intl`.
 Labels are available since 0.10.2; [CHANGELOG.md](../CHANGELOG.md) lists every release that exists.
 
 `examples/basic/src/pages/localized.astro` puts the shell, the copy controls,
-search, the glossary tools, a dialog, a popover and the diagrams into German this way.
+search, the glossary tools, a dialog, a popover, a lightbox and the diagrams into German this way.
 The reading components are not among them; see below.
 
 ## Passing labels
@@ -54,6 +54,7 @@ therefore keep one object per language and pass it everywhere:
 | `GlossaryFilter.vue`, `GlossaryDefinition.vue` | `glossary` |
 | `Dialog.vue` | `dialog` |
 | `Popover.vue` | `popover` |
+| `Lightbox.astro` | `lightbox` |
 | `mermaid()` integration, `renderMermaidFigure`, `pendingTags` | `diagram` |
 
 `Header` passes its labels on to the `ThemeSwitch` and `SkipLink` it renders.
@@ -86,7 +87,7 @@ never leaves a control without a name.
 
 The types are exported from `@d0ssant0s/quire`: `QuireLabels`, `Plural`,
 `ShellLabels`, `ContentsLabels`, `ArticleLabels`, `SearchLabels`,
-`GlossaryLabels`, `DialogLabels`, `PopoverLabels` and `DiagramLabels`. A site's Vue code can
+`GlossaryLabels`, `DialogLabels`, `PopoverLabels`, `LightboxLabels` and `DiagramLabels`. A site's Vue code can
 also import `QuireLabels`, `Plural` and `SearchLabels` from `@d0ssant0s/quire/search`.
 
 ## Placeholders, plural forms and the locale
@@ -221,6 +222,21 @@ Since 0.10.4.
 The site supplies the panel's accessible name in `label` and writes the
 trigger and the contents in its own language.
 
+### `lightbox`
+
+Since 0.10.4.
+
+| Key | English | Fills |
+|---|---|---|
+| `enlargeImage` | Enlarge image | the button beside an image |
+| `enlargeDiagram` | Enlarge diagram | the button beside a diagram |
+| `image` | Image | the enlarged view's title for an image without alternative text, when the site gives no `title` |
+| `diagram` | Diagram | the enlarged view's title for a diagram without a title, when the site gives no `title` |
+| `close` | Close | the name and tooltip of the button that closes the enlarged view |
+
+The alternative text, the titles, the descriptions and the captions are the
+site's own content and stay as written.
+
 ### `diagram`
 
 | Key | English | Fills |
@@ -269,6 +285,7 @@ as the localized example does.
   leave out `{shortcut}` and name the keys itself.
 - Text the site supplies stays the site's: navigation items, headings, search
   results and filter names, glossary entries, a dialog's title, description,
-  body and actions, a popover's name, trigger and content, a tooltip's hint, and diagram content.
+  body and actions, a popover's name, trigger and content, a tooltip's hint, an image's alternative
+  text, a figure's caption and a lightbox's `title`, and diagram content.
 - Pagefind's own scripts and mermaid.js's drawing text are not quire's.
 - Console warnings and build messages stay English.

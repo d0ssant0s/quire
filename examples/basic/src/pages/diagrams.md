@@ -59,7 +59,9 @@ stateDiagram-v2
 
 A diagram is drawn at its own size and shrinks with the column to three quarters
 of it. On a narrower column, such as a phone's, it scrolls in its frame rather
-than shrinking past legibility. In print it shrinks to fit the paper.
+than shrinking past legibility. In print it shrinks to fit the paper. A page
+that draws a diagram itself can let a reader enlarge it with
+[Lightbox](/lightbox/).
 
 ```mermaid
 flowchart LR

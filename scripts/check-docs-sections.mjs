@@ -70,7 +70,7 @@ export async function checkDocsSections(browser, base) {
     expectWhere('switched to Components', await where(desktop), {
       section: 'Components',
       panel: 'Components',
-      pages: '/shell/|/reading/|/search/|/glossary-tools/|/dialog/|/popover/|/tooltip/',
+      pages: '/shell/|/reading/|/search/|/glossary-tools/|/dialog/|/popover/|/tooltip/|/lightbox/',
       current: '/shell/',
       trail: 'Home|Components|Page shell',
       filter: 'Components',

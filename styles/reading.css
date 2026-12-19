@@ -63,6 +63,23 @@
   }
 }
 
+/* Lightbox's enlarged view (components/Lightbox.astro): a Dialog as wide as
+   the screen allows, up to 72rem, whose body scrolls. A drawing is at least
+   its own size and grows with the view to twice that; an image is its own
+   size. A figure wider than the view scrolls sideways inside its frame, so a
+   phone can still inspect it and the page never scrolls sideways. These rules
+   sit outside every layer, so they win over the dialog's width utility and the
+   reading styles that shrink an inline figure to the column. */
+[data-quire-lightbox-dialog] { width: min(72rem, calc(100vw - 2rem)); }
+.quire-lightbox-view > figure { margin: 0; }
+.quire-lightbox-media { overflow: auto; }
+.quire-lightbox-media > svg {
+  display: block; margin-inline: auto; height: auto; max-width: none; min-width: 0;
+  width: max(var(--diagram-width, 100%), min(100%, calc(var(--diagram-width, 100%) * 2)));
+}
+.quire-lightbox-media img { max-width: none; box-sizing: content-box; }
+.quire-lightbox-view figcaption { margin: 10px 0 0; color: var(--quire-muted); font-size: 13px; line-height: 1.5; }
+
 /* Print: the article alone, light, on the page's full width. The shell's
    header, section bar, sidebar, rail, skip link, contents disclosure, search and copy
    controls are left out, and so are previous and next. Code wraps rather
@@ -100,6 +117,12 @@
   .quire-prose thead { display: table-header-group; }
   .quire-prose .quire-diagram { overflow: visible; }
   .quire-prose .quire-diagram > svg { min-width: 0; }
+  /* A lightbox prints its figure once: no Enlarge button, and no enlarged
+     view or its backdrop, even when it is open. */
+  [data-quire-lightbox-control],
+  [data-quire-lightbox-dialog],
+  body:has([data-quire-lightbox-dialog]) [data-quire-dialog-overlay] { display: none; }
+  body:has([data-quire-lightbox-dialog]) { overflow: visible !important; }
   .quire-prose :where(td, th) { overflow-wrap: anywhere; }
   .quire-prose a[href^='http']::after { content: ' (' attr(href) ')'; color: var(--quire-muted); font-size: 0.85em; overflow-wrap: anywhere; }
 }

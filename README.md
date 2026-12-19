@@ -36,6 +36,9 @@ for a control on hover and keyboard focus; see [Tooltip](#tooltip).
 [Popover](#popover) opens a panel beside a button and keeps the page usable.
 It is available since 0.10.4.
 
+[Lightbox](#lightbox) lets a reader enlarge one image or Mermaid diagram in a
+modal view and come back to the same place. It is available since 0.10.4.
+
 quire's documentation is a site built with quire: the example in
 `examples/basic`. It covers installing, composing a page, theming, every
 component with a working example and copyable code, search, the glossary,
@@ -284,6 +287,7 @@ site's, which passes the function to quire's.
 | `Dialog` | A modal dialog with the site's trigger, title, body and actions, for a form, a confirmation or a passage |
 | `Popover` | A non-modal panel of links or controls anchored to the site's button |
 | `Tooltip` | A short hint for one of the site's controls, shown on hover and keyboard focus, which adds to the control's name |
+| `Lightbox` | An Astro component around one image or diagram, with a button that enlarges it in a Dialog; its island is `LightboxView.vue` |
 
 ### Search
 
@@ -571,6 +575,59 @@ A tooltip is for a sentence that helps but is not needed. Content with a link,
 a button or a field, long or structured content, or content a touch screen
 reader must see calls for a popover, which opens on a press and takes focus.
 
+### Lightbox
+
+**`Lightbox`** (`@d0ssant0s/quire/components/Lightbox.astro`), since 0.10.4,
+lets a reader enlarge one image or diagram without leaving the article. It is
+an Astro component that wraps the site's figure, which stays static markup on
+the page, and adds a button under it, a Vue island
+(`@d0ssant0s/quire/vue/LightboxView.vue`), that opens the enlarged view in a
+quire [Dialog](#dialog). It needs `quire({ vue: true })`. The documentation
+site's Lightbox page, `/lightbox/` (source in
+[examples/basic/src/pages/lightbox.astro](examples/basic/src/pages/lightbox.astro)),
+has a wide diagram drawn at build time, one drawn by mermaid.js, an image with
+a caption, and copyable code for each.
+
+| Prop | |
+| --- | --- |
+| `title` | The enlarged view's title, which names it for screen readers. By default the image's `alt` or the diagram's title, else the `image` or `diagram` label |
+| `kind` | `'image'` or `'diagram'`: whether the button says Enlarge image or Enlarge diagram. By default a drawing (`svg`) is a diagram and anything else an image |
+| `labels` | The button's words, the fallback titles and Close's name, from the `lightbox` section; see [docs/localization.md](docs/localization.md) |
+
+The default slot holds one figure: an `img` or `picture`, a figure from
+`renderMermaidFigure` or `pendingTags`, or an inline `svg`, with an optional
+`figcaption`. Lightbox reads the first image or drawing outside a code block or
+disclosure, and the first caption.
+
+```astro
+---
+import Lightbox from '@d0ssant0s/quire/components/Lightbox.astro';
+import { renderMermaidFigure } from '@d0ssant0s/quire/mermaid';
+
+const figure = renderMermaidFigure('flowchart LR\n  accTitle: How a page is built\n  source --> html');
+---
+<Lightbox>
+  <figure>
+    <img src="/images/page-shell.svg" width="1600" height="640" alt="The page shell: …" />
+    <figcaption>The page shell at 1600 pixels wide.</figcaption>
+  </figure>
+</Lightbox>
+<Lightbox><Fragment set:html={figure} /></Lightbox>
+```
+
+The view holds a copy of the image or drawing and the caption, so the figure on
+the page never changes. The copy keeps the alternative text and the diagram's
+title and description; its ids get a suffix, with the references to them, so
+the page never holds an id twice. The caption also describes the view. The
+view is up to 72rem wide; a drawing is at least its own size and grows to
+twice that, an image is its own size, and neither loses its shape. A wider
+figure scrolls sideways inside the view, so a phone can inspect it and the page
+never scrolls sideways. A click, Enter or Space opens it; Close, Escape and a
+click outside close it, with focus back on the button and the page where it
+was. Without script no button appears and the figure reads as written; for a
+diagram mermaid.js draws, the button appears with the drawing. In print the
+figure prints once, without the button or the view.
+
 ## Article controls
 
 `ArticleControls` adds a button to each heading that has an `id`, copying that
@@ -759,7 +816,7 @@ that bypasses the tokens, packs the package and verifies that it ships `LICENSE`
 and `THIRD-PARTY-NOTICES.md` and none of the repository's tooling.
 It checks public files for private tracker references, tests what the Mermaid
 integration draws, leaves as code and lets through, and builds sites that
-install the packed package: with Search, Dialog, Popover and Tooltip islands, with `mermaid()`
+install the packed package: with Search, Dialog, Popover, Tooltip and Lightbox islands, with `mermaid()`
 and with `mermaid({ browser: true })`, which must stop when the site lacks mermaid, and a documentation site with the
 whole page shell and an MDX page, whose diagram Sätteri draws and the unified
 processor leaves as code. One more such site takes the lowest Astro of the
@@ -806,7 +863,7 @@ system scheme, highlighted code, the shell at desktop and phone widths, the
 menu button on both, the theme switch and what it remembers, the current-page
 mark and the contents rail, the copy controls, tables scrolling in their frame, a linked source
 line, the scrollbars that show only when wanted, reduced motion, search against
-a stand-in endpoint and source, the glossary tools, Dialog, Popover, Tooltip, the localized labels, and the
+a stand-in endpoint and source, the glossary tools, Dialog, Popover, Tooltip, Lightbox, the localized labels, and the
 Mermaid diagrams, drawn at build time and in the browser, in both themes, after
 a theme switch, without script and on a phone. On the documentation site it
 follows every link from the home page and checks that each page and fragment
@@ -828,7 +885,9 @@ It also opens search with Ctrl+K, types a query and opens a Pagefind result
 on another page with Enter, and runs the keyboard, pointer and phone
 journeys in `scripts/check-dialog.mjs` and `scripts/check-popover.mjs`, and
 Tooltip's hover, keyboard, Escape, touch and phone journeys in
-`scripts/check-tooltip.mjs`. `check:browser` runs these in
+`scripts/check-tooltip.mjs`, and Lightbox's keyboard, pointer, theme, phone,
+print and no-script journeys over an image and diagrams drawn at build time
+and by mermaid.js in `scripts/check-lightbox.mjs`. `check:browser` runs these in
 Chromium too. `BROWSERS` picks the engines, comma-separated:
 
 ```sh

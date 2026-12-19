@@ -72,7 +72,8 @@ Import that stylesheet from the site's layout. Utilities such as `bg-surface`,
 [Search](/search/), the [glossary tools](/glossary-tools/), [Dialog](/dialog/),
 [Popover](/popover/) and [Tooltip](/tooltip/) are Vue components.
 A site that uses one turns on Vue through the integration's option, and hydrates
-the component with a `client:` directive:
+the component with a `client:` directive. [Lightbox](/lightbox/) is an Astro
+component that hydrates its own button, and needs the same option:
 
 ```js
 export default defineConfig({ integrations: [quire({ vue: true })] });

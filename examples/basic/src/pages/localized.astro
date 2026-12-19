@@ -1,5 +1,5 @@
 ---
-// The shell, article, search, glossary, dialog, popover and diagram components in German: one
+// The shell, article, search, glossary, dialog, popover, lightbox and diagram components in German: one
 // `labels` object, passed to each component, replaces their built-in text.
 // The search is the site's own, over the same Pagefind index as every other
 // page. See docs/localization.md.
@@ -9,6 +9,7 @@ import type { NavItem, QuireLabels } from '@d0ssant0s/quire';
 import ArticleControls from '@d0ssant0s/quire/components/ArticleControls.astro';
 import Contents from '@d0ssant0s/quire/components/Contents.astro';
 import Header from '@d0ssant0s/quire/components/Header.astro';
+import Lightbox from '@d0ssant0s/quire/components/Lightbox.astro';
 import NarrowContents from '@d0ssant0s/quire/components/NarrowContents.astro';
 import Page from '@d0ssant0s/quire/components/Page.astro';
 import SectionBar from '@d0ssant0s/quire/components/SectionBar.astro';
@@ -87,6 +88,7 @@ const de = {
   },
   dialog: { close: 'Schließen' },
   popover: { close: 'Fenster schließen' },
+  lightbox: { enlargeImage: 'Bild vergrößern', enlargeDiagram: 'Diagramm vergrößern', image: 'Bild', diagram: 'Diagramm', close: 'Ansicht schließen' },
   diagram: {
     source: 'Mermaid-Quelltext',
     diagram: 'Diagramm',
@@ -161,8 +163,8 @@ const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;
         <LocalizedDialog client:load labels={de} />
         <LocalizedPopover client:load labels={de} />
         <h2 id="diagramme">Diagramme</h2>
-        <p>Die beiden ersten Diagramme zeichnet der Build, das Kreisdiagramm zeichnet mermaid.js im Browser.</p>
-        <Fragment set:html={flow} />
+        <p>Die beiden ersten Diagramme zeichnet der Build, das Kreisdiagramm zeichnet mermaid.js im Browser. Das erste lässt sich vergrößern.</p>
+        <Lightbox labels={de}><Fragment set:html={flow} /></Lightbox>
         <Fragment set:html={state} />
         <Fragment set:html={`${open}<pre class="astro-code" data-language="mermaid"><code>${escape(pie)}</code></pre>${close}`} />
       </article>
