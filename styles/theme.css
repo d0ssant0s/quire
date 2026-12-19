@@ -128,7 +128,14 @@
     font-size: 14px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
-    scroll-padding-top: calc(var(--quire-header) + 16px);
+    --_quire-scroll-offset: calc(var(--quire-header) + 16px);
+    scroll-padding-top: var(--_quire-scroll-offset);
+  }
+  /* The padding keeps targets below the sticky header. A control inside
+     it is already in view, so cancel the offset there or returning focus
+     when a dialog closes moves the article. */
+  [data-quire-header] :focus {
+    scroll-margin-top: calc(-1 * var(--_quire-scroll-offset));
   }
   /* Scrollbars are a 6px rounded thumb on a track that shows nothing. The page,
      the section bar, the sidebar and the rail hide their thumb at rest, so no
@@ -144,10 +151,9 @@
      scrollbar for :hover on its element only on a later event. So the thumb's
      colour is a variable the marks set, not a selector per state; its leading
      underscore marks it as quire's own state, not a token for a site to set. Chromium
-     also ignores ::-webkit-scrollbar wherever scrollbar-width or scrollbar-color
-     is set, so those standard properties apply only where the pseudo-elements
-     do not exist. Under forced colours neither applies and the system draws
-     its own scrollbar. */
+     and WebKit ignore ::-webkit-scrollbar wherever scrollbar-width or
+     scrollbar-color is set. Under forced colours neither rule applies and
+     the system draws its own scrollbar. */
   body * {
     --_quire-scrollbar-thumb: var(--quire-scrollbar);
   }
@@ -179,6 +185,20 @@
     ::-webkit-scrollbar-thumb:hover,
     ::-webkit-scrollbar-thumb:active {
       background: var(--quire-scrollbar-hover);
+    }
+    /* WebKit, identified by its prefixed hyphens property, subtracts the
+       custom page scrollbar from width media queries. Reka's scroll lock
+       gives those 6px back and can flip a breakpoint behind the dialog.
+       Use the native thin scrollbar on the root alone. Reset the inherited
+       colour so the panels keep their custom scrollbars. */
+    @supports (-webkit-hyphens: auto) {
+      :root {
+        scrollbar-width: thin;
+        scrollbar-color: var(--_quire-scrollbar-thumb) transparent;
+      }
+      body {
+        scrollbar-color: auto;
+      }
     }
     @supports not selector(::-webkit-scrollbar) {
       * {

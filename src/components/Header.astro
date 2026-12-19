@@ -32,7 +32,7 @@ const skipText = skip ?? text.skip;
 ---
 
 {skipText && <SkipLink text={skipText} target={skipTo} />}
-<header class:list={['sticky top-0 z-30 flex h-(--quire-header) items-center gap-3 bg-bg px-4', className]}>
+<header data-quire-header class:list={['sticky top-0 z-30 flex h-(--quire-header) items-center gap-3 bg-bg px-4', className]}>
   {menu && (
     <IconButton data-quire-menu data-quire-storage={storage} aria-controls="quire-sidebar" aria-expanded="false" aria-label={text.menu} data-quire-title={say(text.menuTitle, { shortcut: 'Ctrl+B' })} data-quire-title-mac={say(text.menuTitle, { shortcut: '⌘B' })} aria-keyshortcuts="Control+B Meta+B">
       {/* A phone slides the sidebar over the page; a desktop shows a panel that closes or opens. */}

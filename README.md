@@ -784,9 +784,11 @@ re-theme a site, override the `--quire-*` properties; don't restyle the rules
 or utilities that use them. A component also takes a `class` for adjustments
 of its own.
 
-Scrollbars are a 6px rounded thumb, `--quire-scrollbar`, on a transparent
-track; the thumb under the pointer takes `--quire-scrollbar-hover`. The page,
-the sidebar and the contents rail hide their thumb at rest. It shows while that
+Custom scrollbars have a 6px rounded thumb, `--quire-scrollbar`, on a transparent
+track. The thumb under the pointer takes `--quire-scrollbar-hover`. Firefox
+uses native thin scrollbars. WebKit uses a native thin scrollbar for the page
+so opening a dialog keeps the same width for media queries. The page, the
+sidebar and the contents rail hide their thumb at rest. It shows while that
 area scrolls, while the mouse is over the sidebar or the rail, and under the
 pointer, so it can still be dragged. Scrolling stays the browser's own. Under
 forced colours they get the system's scrollbar back.
@@ -881,9 +883,11 @@ the system scheme and the theme switch, the desktop shell and its menu, the
 phone drawer, the section bar, and diagrams drawn at build time and by
 mermaid.js. It follows a link into a hidden tab panel, moves between tabs
 with the keyboard, and checks that synced sets remember the choice on reload.
-It also opens search with Ctrl+K, types a query and opens a Pagefind result
-on another page with Enter, and runs the keyboard, pointer and phone
-journeys in `scripts/check-dialog.mjs` and `scripts/check-popover.mjs`, and
+At the contents rail breakpoint it checks that Dialog, Search and
+GlossaryDefinition leave the article and scroll position unchanged while
+open and after Escape. It also opens search with Ctrl+K, types a query and
+opens a Pagefind result on another page with Enter. It runs the keyboard,
+pointer and phone journeys in `scripts/check-dialog.mjs` and `scripts/check-popover.mjs`, and
 Tooltip's hover, keyboard, Escape, touch and phone journeys in
 `scripts/check-tooltip.mjs`, and Lightbox's keyboard, pointer, theme, phone,
 print and no-script journeys over an image and diagrams drawn at build time

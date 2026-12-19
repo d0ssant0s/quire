@@ -87,8 +87,7 @@ async function journeys(name, browser) {
 
   // The desktop shell: the section bar, the section panel, the article and the
   // rail, and the menu collapses the panel alone and remembers it.
-  // 1366 leaves room above the 80rem rail breakpoint for a native scrollbar,
-  // which WebKit takes out of the layout width (1280 lays out at 1274).
+  // 1366 leaves room above the 80rem rail breakpoint for a native scrollbar.
   const desktop = await open({ width: 1366 });
   const columns = () => desktop.$eval('[data-quire-shell]', (shell) => getComputedStyle(shell).gridTemplateColumns.split(' ').length);
   expect('desktop shell has four columns', await columns(), 4);
@@ -186,6 +185,46 @@ async function journeys(name, browser) {
     problems.push(`${name}: mermaid.js drew ${await diagrams.locator(`${inBrowser} > svg`).count()} of the 2 diagrams left to the browser`);
   }
   await close(diagrams);
+
+  // At 1280px WebKit used to cross xl when a modal removed the 6px page
+  // scrollbar. Check the article behind the overlay as well as after Escape.
+  for (const [modal, path, trigger] of [
+    ['Dialog', '/dialog/', '[data-edit-note]'],
+    ['Search', '/dialog/', '[data-quire-search]'],
+    ['GlossaryDefinition', '/glossary-tools/', '[data-term="callout"]'],
+  ]) {
+    const page = await open({ path, width: 1280, height: 600 });
+    page.setDefaultTimeout(5000);
+    try {
+      await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'));
+      // Search stays in the header as the reader moves down the article.
+      await page.focus(trigger);
+      await page.$eval(modal === 'Search' ? 'article' : trigger, (element) =>
+        element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      const place = () => page.$eval('article', async (article) => {
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const { x, y, width, height } = article.getBoundingClientRect();
+        return { scrollY, x, y, width, height };
+      });
+      const before = await place();
+      expect(`${modal}: the reader has scrolled down`, before.scrollY > 0, true);
+      const checkPlace = async (step) => {
+        const after = await place();
+        for (const property of Object.keys(before)) {
+          expect(`${modal} ${step} at xl: article ${property}`, after[property], before[property]);
+        }
+      };
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('[role=dialog] :focus');
+      await checkPlace('open');
+      await page.keyboard.press('Escape');
+      await page.waitForSelector(`${trigger}:focus`);
+      await checkPlace('closed');
+    } catch (error) {
+      problems.push(`${name}: ${modal} at xl: ${error.message}`);
+    }
+    await close(page);
+  }
 
   // Dialog: focus trapping, Escape and focus return, which engines handle differently.
   try {
