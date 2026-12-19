@@ -32,6 +32,9 @@ available since 0.10.3.
 `Dialog`, a modal for a short task such as a form or a confirmation, is
 available since 0.10.4; see [Dialog](#dialog).
 
+[Popover](#popover) opens a panel beside a button and keeps the page usable.
+It is available since 0.10.4.
+
 quire's documentation is a site built with quire: the example in
 `examples/basic`. It covers installing, composing a page, theming, every
 component with a working example and copyable code, search, the glossary,
@@ -278,6 +281,7 @@ site's, which passes the function to quire's.
 | --- | --- |
 | `Search` | A search dialog opened from the header, with Ctrl+K or ⌘K, or by the site's own code. Its answers come from an `endpoint` or a `source` function |
 | `Dialog` | A modal dialog with the site's trigger, title, body and actions, for a form, a confirmation or a passage |
+| `Popover` | A non-modal panel of links or controls anchored to the site's button |
 
 ### Search
 
@@ -501,6 +505,25 @@ in reach on a phone. Give the site's own non-submit buttons `type="button"`.
 </Dialog>
 ```
 
+### Popover
+
+**`Popover`** (`@d0ssant0s/quire/vue/Popover.vue`), since 0.10.4, opens a
+small panel beside a button. See the [Popover page](examples/basic/src/pages/popover.astro)
+at `/popover/` for the API, a working reading list and the copyable
+[Related pages example](examples/basic/src/components/RelatedPages.vue).
+
+Give the `trigger` slot one button, put links or controls in the default
+slot and name the panel for screen readers with `label`. Other attributes
+go on the panel. The default slot receives a `close` function. Use
+`v-model:open` to control the panel or listen for `update:open` to follow
+its state. It starts closed. The [labels object](docs/localization.md)
+supplies `popover.close`, the name and tooltip of Close.
+
+Opening focuses the panel. Escape and Close return focus to the trigger.
+Tab goes through the controls and continues after the trigger. Clicking or
+tapping elsewhere dismisses the panel without taking focus back. The panel
+follows the button on scroll and resize and fits the available space.
+
 ## Article controls
 
 `ArticleControls` adds a button to each heading that has an `id`, copying that
@@ -689,7 +712,7 @@ that bypasses the tokens, packs the package and verifies that it ships `LICENSE`
 and `THIRD-PARTY-NOTICES.md` and none of the repository's tooling.
 It checks public files for private tracker references, tests what the Mermaid
 integration draws, leaves as code and lets through, and builds sites that
-install the packed package: with Search and Dialog islands, with `mermaid()`
+install the packed package: with Search, Dialog and Popover islands, with `mermaid()`
 and with `mermaid({ browser: true })`, which must stop when the site lacks mermaid, and a documentation site with the
 whole page shell and an MDX page, whose diagram Sätteri draws and the unified
 processor leaves as code. One more such site takes the lowest Astro of the
@@ -736,7 +759,7 @@ system scheme, highlighted code, the shell at desktop and phone widths, the
 menu button on both, the theme switch and what it remembers, the current-page
 mark and the contents rail, the copy controls, tables scrolling in their frame, a linked source
 line, the scrollbars that show only when wanted, reduced motion, search against
-a stand-in endpoint and source, the glossary tools, Dialog, the localized labels, and the
+a stand-in endpoint and source, the glossary tools, Dialog, Popover, the localized labels, and the
 Mermaid diagrams, drawn at build time and in the browser, in both themes, after
 a theme switch, without script and on a phone. On the documentation site it
 follows every link from the home page and checks that each page and fragment
@@ -755,8 +778,9 @@ phone drawer, the section bar, and diagrams drawn at build time and by
 mermaid.js. It follows a link into a hidden tab panel, moves between tabs
 with the keyboard, and checks that synced sets remember the choice on reload.
 It also opens search with Ctrl+K, types a query and opens a Pagefind result
-on another page with Enter, and runs Dialog's keyboard, pointer and phone
-journeys from `scripts/check-dialog.mjs`, which `check:browser` runs in
+on another page with Enter, and runs the keyboard, pointer and phone
+journeys in `scripts/check-dialog.mjs` and `scripts/check-popover.mjs`.
+`check:browser` runs these in
 Chromium too. `BROWSERS` picks the engines, comma-separated:
 
 ```sh

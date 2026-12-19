@@ -4,7 +4,7 @@
 // the system scheme and the theme switch, the desktop shell and its menu,
 // the phone drawer, the documentation site's section bar, tabs, search,
 // the Mermaid diagrams drawn at build time and by mermaid.js in the browser,
-// and Dialog.
+// Dialog and Popover.
 //
 // BROWSERS lists the engines to run, comma-separated (default firefox,webkit);
 // `npx playwright install --with-deps firefox webkit` downloads them and the
@@ -14,6 +14,7 @@ import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
 import * as playwright from 'playwright';
 import { checkDialog } from './check-dialog.mjs';
+import { checkPopover } from './check-popover.mjs';
 import { checkDocsSections } from './check-docs-sections.mjs';
 import { checkSectionDrawer } from './check-section-drawer.mjs';
 
@@ -190,6 +191,13 @@ async function journeys(name, browser) {
   } catch (error) {
     problems.push(`${name}: ${error.message}`);
   }
+
+  // Popover: Tab leaves the panel, and an outside click keeps its destination.
+  try {
+    await checkPopover(browser, base);
+  } catch (error) {
+    problems.push(`${name}: ${error.message}`);
+  }
 }
 
 const ran = [];
@@ -219,4 +227,4 @@ if (problems.length > 0) {
   console.error(`check-cross-browser: ${problems.length} problem(s)\n${problems.map((problem) => `- ${problem}`).join('\n')}`);
   process.exit(1);
 }
-console.log(`check-cross-browser: themes, theme switch, desktop shell and menu, phone drawer, the documentation site's section bar, tabs, search, diagrams and Dialog ok in ${ran.join(' and ')}`);
+console.log(`check-cross-browser: themes, theme switch, desktop shell and menu, phone drawer, the documentation site's section bar, tabs, search, diagrams, Dialog and Popover ok in ${ran.join(' and ')}`);

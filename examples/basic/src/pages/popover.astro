@@ -1,0 +1,85 @@
+---
+import type { MarkdownHeading } from 'astro';
+import RelatedPages from '../components/RelatedPages.vue';
+import relatedSource from '../components/RelatedPages.vue?raw';
+import ReadingList from '../components/ReadingList.vue';
+import Snippet from '../components/Snippet.astro';
+import Docs from '../layouts/Docs.astro';
+
+const headings: MarkdownHeading[] = [
+  { depth: 2, slug: 'try-it', text: 'Try it' },
+  { depth: 2, slug: 'use-it', text: 'Use it' },
+  { depth: 2, slug: 'api', text: 'Props, events and slots' },
+  { depth: 2, slug: 'focus', text: 'Focus and closing' },
+  { depth: 2, slug: 'labels', text: 'Labels' },
+];
+---
+<Docs
+  title="Popover"
+  since="0.10.4"
+  description="Open a small panel of links or controls beside a button. Readers can use the panel, scroll the page or move straight to another control."
+  headings={headings}
+>
+  <h2 id="try-it">Try it</h2>
+  <p>
+    Open Related pages, press Tab and follow a link with Enter. Or press Escape to return to the button.
+    With the panel open, choose Reading list. Tick Save for later and choose Done.
+    The example remembers your choice until you leave the page.
+  </p>
+  <div class="my-5 flex flex-wrap justify-end gap-2 overflow-auto rounded-card border border-line bg-subtle p-3">
+    <RelatedPages client:load />
+    <ReadingList client:load />
+  </div>
+  <p>
+    Scroll with the panel open. It follows the button and can flip above it when space runs out below.
+    The panel renders outside the article so a scrolling container cannot clip it.
+    It fits the available width up to 20rem and scrolls when the content is too tall.
+  </p>
+
+  <h2 id="use-it">Use it</h2>
+  <p>
+    Turn on Vue with <code>quire({'{ vue: true }'})</code> as shown in <a href="/install/">Install</a>.
+    Save this example as <code>src/components/RelatedPages.vue</code> and change the links for your site.
+  </p>
+  <Snippet lang="vue" code={relatedSource} />
+  <p>Hydrate the component on an Astro page.</p>
+  <Snippet code={`
+---
+import RelatedPages from '../components/RelatedPages.vue';
+---
+<RelatedPages client:load />`} />
+
+  <h2 id="api">Props, events and slots</h2>
+  <table>
+    <thead><tr><th>Prop</th><th>Use</th></tr></thead>
+    <tbody>
+      <tr><td><code>label</code></td><td>Required. The panel's name for screen readers. It can differ from the button text.</td></tr>
+      <tr><td><code>v-model:open</code></td><td>A boolean, initially <code>false</code>. Omit it to let Popover keep its own state. Either way, <code>update:open</code> reports the new state when Popover opens or closes.</td></tr>
+      <tr><td><code>labels</code></td><td>The site's <code>QuireLabels</code> object for the Close button.</td></tr>
+    </tbody>
+  </table>
+  <p>Other attributes, including <code>id</code>, <code>class</code> and <code>aria-describedby</code>, go on the panel.</p>
+  <ul>
+    <li>Give the <code>trigger</code> slot one button. It gets <code>aria-haspopup="dialog"</code>, <code>aria-expanded</code> and, while open, <code>aria-controls</code> pointing to the panel.</li>
+    <li>Put your links and controls in the default slot. Its <code>close</code> function lets an action dismiss the panel, as Done does above.</li>
+  </ul>
+
+  <h2 id="focus">Focus and closing</h2>
+  <p>
+    A click, a tap, Enter or Space on the trigger toggles the panel. Focus starts on the panel.
+    Tab moves through your controls and Close, then dismisses the panel and continues after the trigger.
+    Shift+Tab goes back through the controls and the panel to the trigger.
+    Escape and Close dismiss the panel and return focus to the trigger.
+  </p>
+  <p>
+    Clicking, tapping or moving focus elsewhere dismisses the panel and leaves the destination free to take focus.
+    For a task that needs the reader to stay inside until it is finished, use <a href="/dialog/">Dialog</a>.
+  </p>
+
+  <h2 id="labels">Labels</h2>
+  <p>
+    The <a href="/localization/">labels object</a> supplies <code>popover.close</code>, the accessible name and tooltip
+    of Close. It defaults to “Close”. Your site writes the panel name, trigger and content in its own language.
+    See the <a href="/localized/">German example</a>.
+  </p>
+</Docs>

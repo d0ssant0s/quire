@@ -13,7 +13,7 @@ Node's `Intl`.
 Labels are available since 0.10.2; [CHANGELOG.md](../CHANGELOG.md) lists every release that exists.
 
 `examples/basic/src/pages/localized.astro` puts the shell, the copy controls,
-search, the glossary tools, a dialog and the diagrams into German this way.
+search, the glossary tools, a dialog, a popover and the diagrams into German this way.
 The reading components are not among them; see below.
 
 ## Passing labels
@@ -53,6 +53,7 @@ therefore keep one object per language and pass it everywhere:
 | `Search.vue` | `search` |
 | `GlossaryFilter.vue`, `GlossaryDefinition.vue` | `glossary` |
 | `Dialog.vue` | `dialog` |
+| `Popover.vue` | `popover` |
 | `mermaid()` integration, `renderMermaidFigure`, `pendingTags` | `diagram` |
 
 `Header` passes its labels on to the `ThemeSwitch` and `SkipLink` it renders.
@@ -84,7 +85,7 @@ never leaves a control without a name.
 
 The types are exported from `@d0ssant0s/quire`: `QuireLabels`, `Plural`,
 `ShellLabels`, `ContentsLabels`, `ArticleLabels`, `SearchLabels`,
-`GlossaryLabels`, `DialogLabels` and `DiagramLabels`. A site's Vue code can
+`GlossaryLabels`, `DialogLabels`, `PopoverLabels` and `DiagramLabels`. A site's Vue code can
 also import `QuireLabels`, `Plural` and `SearchLabels` from `@d0ssant0s/quire/search`.
 
 ## Placeholders, plural forms and the locale
@@ -208,6 +209,17 @@ Since 0.10.4.
 
 The title, the description and the actions are the site's own text.
 
+### `popover`
+
+Since 0.10.4.
+
+| Key | English | Fills |
+|---|---|---|
+| `close` | Close | the name and tooltip of the button that closes the panel |
+
+The site supplies the panel's accessible name in `label` and writes the
+trigger and the contents in its own language.
+
 ### `diagram`
 
 | Key | English | Fills |
@@ -256,6 +268,6 @@ as the localized example does.
   leave out `{shortcut}` and name the keys itself.
 - Text the site supplies stays the site's: navigation items, headings, search
   results and filter names, glossary entries, a dialog's title, description,
-  body and actions, and diagram content.
+  body and actions, a popover's name, trigger and content, and diagram content.
 - Pagefind's own scripts and mermaid.js's drawing text are not quire's.
 - Console warnings and build messages stay English.

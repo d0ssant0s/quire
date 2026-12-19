@@ -43,4 +43,4 @@ export default function quire(options: QuireOptions = {}): AstroIntegration {
 }
 
 export type { GlossaryEntry, NavItem, SearchAnswer, SearchFilter, SearchResult, SearchSource } from './types';
-export type { ArticleLabels, ContentsLabels, DiagramLabels, DialogLabels, GlossaryLabels, Plural, QuireLabels, SearchLabels, ShellLabels } from './labels';
+export type { ArticleLabels, ContentsLabels, DiagramLabels, DialogLabels, GlossaryLabels, Plural, PopoverLabels, QuireLabels, SearchLabels, ShellLabels } from './labels';
