@@ -92,6 +92,9 @@ export async function checkSections(browser, base) {
     const advanced = '[data-quire-sidebar] details[data-quire-group="/Start/Advanced"]';
     expect('section panel: a collapsed group starts closed', await page.$eval(advanced, (group) => group.open), false);
     await page.click(`${advanced} > summary`);
+    // The toggle event, which stores the choice, fires after the click
+    // returns; navigating at once can outrun it on a slow machine.
+    await page.waitForFunction(() => JSON.parse(sessionStorage.getItem('quire-nav-groups') ?? '{}')['/Start/Advanced'] === true);
     await page.goto(`${base}${sections}/`);
     expect('section panel: an opened group stays open on the next page', await page.$eval(advanced, (group) => group.open), true);
     await page.done();
