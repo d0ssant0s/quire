@@ -22,6 +22,7 @@ import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { checkReading, checkReadingInDev } from './check-reading.mjs';
+import { checkDocsSections } from './check-docs-sections.mjs';
 import { checkSectionCollapse } from './check-section-collapse.mjs';
 import { checkSections } from './check-sections.mjs';
 import { checkSectionDrawer } from './check-section-drawer.mjs';
@@ -1688,7 +1689,10 @@ const docs = new Map();
 }
 
 // Every documentation page fits a phone, renders a single h1, raises no error
-// and marks itself current in the section panel.
+// and marks itself current in the section panel. The section bar marks the
+// section that the breadcrumbs' first step and the search filter name, and
+// PageNav steps through the panels' pages in the section bar's order.
+const walked = [];
 for (const path of docs.keys()) {
   const page = await browser.newPage({ viewport: { width: 375, height: 800 } });
   const errors = [];
@@ -1699,19 +1703,44 @@ for (const path of docs.keys()) {
     overflow: document.documentElement.scrollWidth - innerWidth,
     headings: document.querySelectorAll('h1').length,
     current: document.querySelector('[data-quire-nav] [aria-current=page]')?.getAttribute('href') ?? null,
+    section: document.querySelector('[data-quire-section-nav] [aria-current]')?.title ?? null,
+    entries: [...document.querySelectorAll('[data-quire-section-nav] a')].map((link) => link.title),
+    pages: [...document.querySelectorAll('[data-quire-nav] a')].map((link) => link.getAttribute('href')),
+    crumb: document.querySelector('.quire-breadcrumbs li:nth-child(2)')?.textContent.trim() ?? null,
+    filter: document.querySelector('meta[data-pagefind-filter]')?.content ?? null,
+    previous: document.querySelector('.quire-page-nav [rel=prev]')?.getAttribute('href') ?? null,
+    next: document.querySelector('.quire-page-nav [rel=next]')?.getAttribute('href') ?? null,
   }));
   if (shape.overflow > 0) problems.push(`site: ${path} is ${shape.overflow}px wider than a phone`);
   expect(`site: ${path} has one h1`, shape.headings, 1);
   expect(`site: ${path} is the current page in the section panel`, shape.current, path);
+  if (shape.section === null) problems.push(`site: ${path} marks no section in the section bar`);
+  if (shape.crumb !== null) expect(`site: ${path}: the breadcrumbs' section`, shape.crumb, shape.section);
+  if (shape.filter !== null) expect(`site: ${path}: the search filter's section`, shape.filter, shape.section);
   expect(`site: ${path} raised no error`, errors.join(), '');
+  walked.push({ path, ...shape });
   await page.close();
+}
+{
+  // The German example draws a tree of its own, so its section bar differs
+  // from the home page's; the site's tree still lists it.
+  const entries = walked.find((page) => page.path === '/').entries.join();
+  const site = walked.filter((page) => page.entries.join() === entries);
+  const order = site[0].entries.flatMap((entry) => site.find((page) => page.section === entry)?.pages ?? []);
+  expect('site: the section panels list every page once', [...order].sort().join(), walked.map((page) => page.path).sort().join());
+  for (const page of site) {
+    const at = order.indexOf(page.path);
+    expect(`site: ${page.path}: PageNav's previous page`, page.previous, order[at - 1] ?? null);
+    expect(`site: ${page.path}: PageNav's next page`, page.next, order[at + 1] ?? null);
+  }
 }
 
 // The section bar and the section panel at desktop width (check-sections.mjs),
-// collapsing the panel beside the section bar (check-section-collapse.mjs) and
-// the phone drawer (check-section-drawer.mjs); the reading components, on the
+// collapsing the panel beside the section bar (check-section-collapse.mjs),
+// the phone drawer (check-section-drawer.mjs) and the documentation site in
+// section-bar mode (check-docs-sections.mjs); the reading components, on the
 // built site and under astro dev.
-for (const run of [() => checkSections(browser, base), () => checkSectionCollapse(browser, base), () => checkSectionDrawer(browser, base), () => checkReading(browser, base), () => checkReadingInDev(browser)]) {
+for (const run of [() => checkSections(browser, base), () => checkSectionCollapse(browser, base), () => checkSectionDrawer(browser, base), () => checkDocsSections(browser, base), () => checkReading(browser, base), () => checkReadingInDev(browser)]) {
   try {
     await run();
   } catch (error) {
@@ -1789,4 +1818,4 @@ if (problems.length) {
   for (const problem of problems) console.error(`check-browser: ${problem}`);
   process.exit(1);
 }
-console.log(`check-browser: themes, code, shell, menu, theme switch, sidebar, contents tree, navigation style, narrow screens and focus, section bar and section panel, collapsing beside the section bar, the phone drawer with the section bar, search (endpoint, source, site-driven, and Pagefind built and under astro dev), glossary filter and definition, copy controls, tables, source lines, diagrams, localized labels, reading components (built and under astro dev), and ${docs.size} documentation pages with their links ok`);
+console.log(`check-browser: themes, code, shell, menu, theme switch, sidebar, contents tree, navigation style, narrow screens and focus, section bar and section panel, collapsing beside the section bar, the phone drawer with the section bar, the documentation site's section bar, search (endpoint, source, site-driven, and Pagefind built and under astro dev), glossary filter and definition, copy controls, tables, source lines, diagrams, localized labels, reading components (built and under astro dev), and ${docs.size} documentation pages with their links ok`);

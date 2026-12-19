@@ -2,8 +2,8 @@
 // a reader takes on every page, where an engine difference would break the
 // site. check-browser.mjs covers the details in Chromium; this covers only
 // the system scheme and the theme switch, the desktop shell and its menu,
-// the phone drawer, and the Mermaid diagrams drawn at build time and by
-// mermaid.js in the browser.
+// the phone drawer, the documentation site's section bar, and the Mermaid
+// diagrams drawn at build time and by mermaid.js in the browser.
 //
 // BROWSERS lists the engines to run, comma-separated (default firefox,webkit);
 // `npx playwright install --with-deps firefox webkit` downloads them and the
@@ -12,6 +12,7 @@ import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
 import * as playwright from 'playwright';
+import { checkDocsSections } from './check-docs-sections.mjs';
 import { checkSectionDrawer } from './check-section-drawer.mjs';
 
 const site = new URL('../examples/basic/dist/', import.meta.url).pathname;
@@ -112,10 +113,12 @@ async function journeys(name, browser) {
   expect('Escape closes the drawer', await has(phone, 'data-sidebar-open'), false);
   expect('Escape returns focus to the menu', await phone.evaluate(() => document.activeElement?.hasAttribute('data-quire-menu')), true);
   await close(phone);
-  try {
-    await checkSectionDrawer(browser, base);
-  } catch (error) {
-    problems.push(`${name}: ${error.message}`);
+  for (const check of [checkSectionDrawer, checkDocsSections]) {
+    try {
+      await check(browser, base);
+    } catch (error) {
+      problems.push(`${name}: ${error.message}`);
+    }
   }
 
   // Diagrams: static SVG from the build, and mermaid.js drawing the rest in this engine.
@@ -157,4 +160,4 @@ if (problems.length > 0) {
   console.error(`check-cross-browser: ${problems.length} problem(s)\n${problems.map((problem) => `- ${problem}`).join('\n')}`);
   process.exit(1);
 }
-console.log(`check-cross-browser: themes, theme switch, desktop shell and menu, phone drawer and diagrams ok in ${ran.join(' and ')}`);
+console.log(`check-cross-browser: themes, theme switch, desktop shell and menu, phone drawer, the documentation site's section bar and diagrams ok in ${ran.join(' and ')}`);
