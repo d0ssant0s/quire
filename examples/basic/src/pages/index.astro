@@ -7,7 +7,7 @@ import { release, repository } from '../site';
 const install = `npm install astro@^7.4.0 tailwindcss@^4.3.3 \\
   "git+https://github.com/d0ssant0s/quire.git#semver:^0.10.1"`;
 const parts = [
-  { href: '/shell/', title: 'Page shell', text: 'Header, sidebar, contents rail and theme switch, framed as two panes on a desktop and a drawer on a phone.' },
+  { href: '/shell/', title: 'Page shell', text: 'Header, sidebar or section bar, contents rail and theme switch, framed as panes on a desktop and a drawer on a phone.' },
   { href: '/reading/', title: 'Reading components', text: 'Callouts, breadcrumbs, previous and next links, and tabs that switch together.' },
   { href: '/search/', title: 'Search', text: 'A search dialog over Pagefind, an endpoint or your own function, with filters and keyboard selection.' },
   { href: '/glossary-tools/', title: 'Glossary tools', text: 'A filter that folds a glossary page, and a dialog that shows one definition.' },
@@ -54,7 +54,7 @@ const parts = [
   <h2 class="mt-14 text-[22px] font-semibold tracking-tight">This site is the example</h2>
   <div class="quire-prose mt-3">
     <p>
-      Every page here is built with quire: the framed shell and its sidebar, the search in the header, the contents on
+      Every page here is built with quire: the framed shell with its section bar and section panel, the search in the header, the contents on
       the right, the copy buttons on headings and code, and the theme switch. The site's source is{' '}
       <a href={`${repository}/tree/main/examples/basic`}>examples/basic</a> in the repository, and the browser checks run
       against it.

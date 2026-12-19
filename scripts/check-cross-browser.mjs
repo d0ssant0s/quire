@@ -79,35 +79,37 @@ async function journeys(name, browser) {
   expect('remembered light paints before the reader sees it', await style(themed, 'html', 'background-color'), light);
   await close(themed);
 
-  // The desktop shell: three columns, and the menu collapses the sidebar and remembers it.
+  // The desktop shell: the section bar, the section panel, the article and the
+  // rail, and the menu collapses the panel alone and remembers it.
   // 1366 leaves room above the 80rem rail breakpoint for a native scrollbar,
   // which WebKit takes out of the layout width (1280 lays out at 1274).
   const desktop = await open({ width: 1366 });
   const columns = () => desktop.$eval('[data-quire-shell]', (shell) => getComputedStyle(shell).gridTemplateColumns.split(' ').length);
-  expect('desktop shell has three columns', await columns(), 3);
+  expect('desktop shell has four columns', await columns(), 4);
   expect('desktop sidebar position', await style(desktop, '[data-quire-sidebar]', 'position'), 'sticky');
   expect('desktop rail display', await style(desktop, '[data-quire-rail]', 'display'), 'block');
   await desktop.click('[data-quire-menu]');
-  expect('the menu collapses the sidebar', await style(desktop, '[data-quire-sidebar]', 'display'), 'none');
-  expect('the collapsed shell keeps the article and the rail', await columns(), 2);
+  expect('the menu collapses the section panel', await style(desktop, '[data-quire-sidebar]', 'display'), 'none');
+  expect('the collapsed shell keeps the section bar, the article and the rail', await columns(), 3);
   await desktop.reload();
   expect('the collapsed sidebar is remembered', await has(desktop, 'data-sidebar-collapsed'), true);
   await desktop.click('[data-quire-menu]');
   expect('the menu restores the sidebar', await style(desktop, '[data-quire-sidebar]', 'display'), 'block');
   await close(desktop);
 
-  // The phone drawer: off the page, opened by the menu, closed by Escape.
+  // The phone drawer, the section bar and the panel together: off the page,
+  // opened by the menu, closed by Escape.
   const phone = await open({ width: 375, motion: 'reduce' });
-  const edge = (side) => phone.$eval('[data-quire-sidebar]', (element, key) => Math.round(element.getBoundingClientRect()[key]), side);
-  if ((await edge('right')) > 0) problems.push(`${name}: the closed phone sidebar is on the page`);
+  const edge = (side) => phone.$eval('#quire-section-drawer', (element, key) => Math.round(element.getBoundingClientRect()[key]), side);
+  if ((await edge('right')) > 0) problems.push(`${name}: the closed phone drawer is on the page`);
   // Against the layout width, not innerWidth: a native scrollbar narrows the first.
   const overflow = () => document.documentElement.scrollWidth - document.documentElement.clientWidth;
   expect('the phone page keeps the screen width', await phone.evaluate(overflow), 0);
   await phone.click('[data-quire-menu]');
-  expect('the phone menu opens the sidebar', await has(phone, 'data-sidebar-open'), true);
-  expect('the open sidebar starts at the left edge', await edge('left'), 0);
+  expect('the phone menu opens the drawer', await has(phone, 'data-sidebar-open'), true);
+  expect('the open drawer starts at the left edge', await edge('left'), 0);
   await phone.keyboard.press('Escape');
-  expect('Escape closes the sidebar', await has(phone, 'data-sidebar-open'), false);
+  expect('Escape closes the drawer', await has(phone, 'data-sidebar-open'), false);
   expect('Escape returns focus to the menu', await phone.evaluate(() => document.activeElement?.hasAttribute('data-quire-menu')), true);
   await close(phone);
   try {

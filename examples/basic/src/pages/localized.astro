@@ -11,6 +11,7 @@ import Contents from '@d0ssant0s/quire/components/Contents.astro';
 import Header from '@d0ssant0s/quire/components/Header.astro';
 import NarrowContents from '@d0ssant0s/quire/components/NarrowContents.astro';
 import Page from '@d0ssant0s/quire/components/Page.astro';
+import SectionBar from '@d0ssant0s/quire/components/SectionBar.astro';
 import Sidebar from '@d0ssant0s/quire/components/Sidebar.astro';
 import ThemeScript from '@d0ssant0s/quire/components/ThemeScript.astro';
 import { pendingTags, renderMermaidFigure } from '@d0ssant0s/quire/mermaid';
@@ -133,8 +134,9 @@ const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;
         <SiteSearch slot="end" client:idle labels={de} />
       </Header>
       <a slot="brand" href="/" class="text-[15px] font-semibold tracking-tight">quire</a>
-      {/* An explicit label still wins over the labels object. */}
-      <Sidebar slot="sidebar" items={sections} current="/localized/" label="Handbuch" labels={de} />
+      {/* An explicit label still wins over the labels object. The panel is headed by its section's name. */}
+      <SectionBar slot="section-bar" items={sections} current="/localized/" label="Handbuch" labels={de} />
+      <Sidebar slot="sidebar" items={sections} current="/localized/" section labels={de} />
       <h1 class="text-[32px] leading-tight font-semibold tracking-tight">Übersetzt</h1>
       <p class="mt-3 max-w-(--quire-measure) text-[17px] leading-relaxed text-muted">
         Diese Seite gibt allen Komponenten von quire deutsche Texte und Namen für Screenreader. Ein einziges Objekt mit

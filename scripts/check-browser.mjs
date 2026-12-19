@@ -1503,7 +1503,8 @@ for (const scheme of ['light', 'dark']) {
   expect('localized: the menu button', await name('[data-quire-menu]'), 'Seitennavigation');
   expect('localized: the menu tooltip', await name('[data-quire-menu]', 'title'), 'Navigation ein- oder ausblenden (Ctrl+B)');
   expect('localized: the resize handle', await name('[data-quire-resize]'), 'Breite der Navigation ändern');
-  expect('localized: a label prop wins over the labels', `${await name('[data-quire-nav]')},${await text('[data-quire-nav] > p')}`, 'Handbuch,Handbuch');
+  expect('localized: a label prop wins over the labels', await name('[data-quire-section-nav]'), 'Handbuch');
+  expect('localized: the section panel is headed by its section', `${await name('[data-quire-nav]')},${await text('[data-quire-nav] > p')}`, 'Lesen,Lesen');
   expect('localized: the theme switch', await name('[data-quire-theme]'), 'Farbschema: System. Wechseln zu hell');
   await page.click('[data-quire-theme]');
   expect('localized: the theme switch after a choice', await name('[data-quire-theme]'), 'Farbschema: hell. Wechseln zu dunkel');
@@ -1686,8 +1687,8 @@ const docs = new Map();
   }
 }
 
-// Every documentation page fits a phone, renders a single h1, and raises no
-// error; every page but the overview marks itself current in the sidebar.
+// Every documentation page fits a phone, renders a single h1, raises no error
+// and marks itself current in the section panel.
 for (const path of docs.keys()) {
   const page = await browser.newPage({ viewport: { width: 375, height: 800 } });
   const errors = [];
@@ -1701,7 +1702,7 @@ for (const path of docs.keys()) {
   }));
   if (shape.overflow > 0) problems.push(`site: ${path} is ${shape.overflow}px wider than a phone`);
   expect(`site: ${path} has one h1`, shape.headings, 1);
-  expect(`site: ${path} is the current page in the sidebar`, shape.current, path);
+  expect(`site: ${path} is the current page in the section panel`, shape.current, path);
   expect(`site: ${path} raised no error`, errors.join(), '');
   await page.close();
 }

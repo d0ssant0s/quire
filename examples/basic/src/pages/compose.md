@@ -71,7 +71,9 @@ What each part does:
   sidebar's edge, and the `brand` slot heads the sidebar. The header's own
   element marked `data-quire-brand` steps aside while the sidebar shows the name.
 - `Sidebar` draws the navigation tree and marks the page whose `href` equals
-  `current`.
+  `current`. A site with a few large sections can show them in a section bar
+  beside a panel for the current one instead, as this site does; see
+  [SectionBar](/shell/#sectionbar).
 - `NarrowContents` lists the headings at the top of the article below the width
   where the rail appears; `Contents` in the `rail` slot lists them beside it.
   Rendering the rail only when there are headings leaves a short page without an

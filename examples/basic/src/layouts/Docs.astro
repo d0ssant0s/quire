@@ -1,9 +1,9 @@
 ---
-// Every documentation page: quire's framed shell with the site's navigation,
-// search over the site's Pagefind index, breadcrumbs above the title, the
-// page's contents in the rail (or a disclosure on a narrow screen), copy
-// controls on the article and links to the previous and next pages at its
-// foot. A Markdown page names it as its `layout`; an Astro page passes the
+// Every documentation page: quire's framed shell with the site's navigation
+// as a section bar beside the current section's panel, search over the site's
+// Pagefind index, breadcrumbs above the title, the page's contents in the rail
+// (or a disclosure on a narrow screen), copy controls on the article and links
+// to the previous and next pages at its foot. A Markdown page names it as its `layout`; an Astro page passes the
 // same values as props.
 import type { MarkdownHeading } from 'astro';
 import ArticleControls from '@d0ssant0s/quire/components/ArticleControls.astro';
@@ -13,6 +13,7 @@ import Header from '@d0ssant0s/quire/components/Header.astro';
 import NarrowContents from '@d0ssant0s/quire/components/NarrowContents.astro';
 import Page from '@d0ssant0s/quire/components/Page.astro';
 import PageNav from '@d0ssant0s/quire/components/PageNav.astro';
+import SectionBar from '@d0ssant0s/quire/components/SectionBar.astro';
 import Sidebar from '@d0ssant0s/quire/components/Sidebar.astro';
 import ThemeScript from '@d0ssant0s/quire/components/ThemeScript.astro';
 import { navNeighbours, navTrail } from '@d0ssant0s/quire/components/reading.ts';
@@ -66,7 +67,9 @@ const contents = headings.filter((heading) => heading.depth >= 2 && heading.dept
         </div>
       </Header>
       <a slot="brand" href="/" class="text-[15px] font-semibold tracking-tight">quire</a>
-      <Sidebar slot="sidebar" items={sections} current={current} label="Documentation" heading={false} />
+      {/* The section bar and the panel draw the tree the breadcrumbs, PageNav and the search filter derive from. */}
+      <SectionBar slot="section-bar" items={sections} current={current} />
+      <Sidebar slot="sidebar" items={sections} current={current} section />
       {/* Pagefind indexes this body alone: the title, the section it filters by, and the article. */}
       <div data-pagefind-body>
         {section && <meta data-pagefind-filter="section[content]" data-pagefind-meta="section[content]" content={section} />}

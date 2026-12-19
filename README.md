@@ -163,9 +163,11 @@ it. A `Header` placed before `Page` instead spans the window above the shell.
 The header draws no bottom edge in either case: the page beneath it has the
 same background.
 
-Section navigation is opt-in. Put a `SectionBar` in `Page`'s `section-bar`
-slot and give the `sidebar` slot a `Sidebar` with `section`, both from the
-same tree:
+Section navigation is opt-in, and the documentation site uses it. It suits a
+tree whose top level is a handful of sections, each a group of pages; keep the
+single tree for a small site or a top level of mostly links. The site's Page
+shell page says more. Put a `SectionBar` in `Page`'s `section-bar` slot and
+give the `sidebar` slot a `Sidebar` with `section`, both from the same tree:
 
 ```astro
 <Page>

@@ -4,8 +4,9 @@ title: Page shell
 description: The Astro components every page is built from. They need no framework; their behaviour is a small script in each component.
 ---
 
-This page is its own example: the header, the sidebar, the contents rail, the
-narrow-screen contents and the copy buttons around you are the components below.
+This page is its own example: the header, the section bar and section panel,
+the contents rail, the narrow-screen contents and the copy buttons around you
+are the components below.
 [Compose a page](/compose/) shows them in one layout.
 
 ## ThemeScript
@@ -122,7 +123,7 @@ current page, opens the groups that hold it and scrolls it into view.
 | `items` | | The `NavItem` tree |
 | `current` | | The current page's `href`, written as the items write it |
 | `label` | `'Sections'` | The navigation's name, above it and for screen readers |
-| `heading` | `true` | `false` keeps the name for screen readers only, as this site does |
+| `heading` | `true` | `false` keeps the name for screen readers only, as for a tree of the whole site under the site's name |
 | `icon` | | An icon before the label, as a group's `icon` |
 | `section` | `false` | Show only the current page's section, as the section panel beside a `SectionBar`; `label` and `icon` then default to the section's. Since 0.10.3 |
 | `storage`, `labels` | | As for the other components |
@@ -138,6 +139,18 @@ section's tree. Turn it on by putting a `SectionBar` in `Page`'s
 `section-bar` slot and giving the `sidebar` slot a `Sidebar` with `section`,
 both from the same tree. A page without a `SectionBar` keeps the single
 sidebar.
+
+Choose the section bar when the tree's top level is a handful of sections,
+each a group holding its own pages, as on this site. The reader sees every
+section at once, and the panel stays short because it lists one section. Give
+each section an icon and a short name: the bar is 80px wide and clamps a name
+to two lines.
+
+Keep the single tree when the site is small enough to show whole, when its top
+level is mostly links rather than groups, or when it has more sections than
+the bar shows without scrolling. A top-level link becomes an entry with no
+panel, and a group without links gets no entry. The single tree also leaves
+the article one column wider.
 
 ```astro
 ---
@@ -197,7 +210,8 @@ On a phone the menu button opens a drawer with the section bar beside the
 section panel and moves focus to the current page's link in the panel.
 On a top-level page the drawer holds the section bar alone and focus moves
 to that page's entry.
-`/fixtures/sections/` in the example shows it.
+This site uses it on every page, and `/fixtures/sections/` in the example
+adds a top-level page without a panel.
 
 ## Contents and NarrowContents
 
