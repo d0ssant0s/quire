@@ -27,7 +27,7 @@ Two features are available since 0.10.2:
   [docs/localization.md](docs/localization.md).
 
 Section navigation, a section bar beside a section panel, is
-available since 0.10.3. Until that release is tagged, it is only on `main`.
+available since 0.10.3.
 
 quire's documentation is a site built with quire: the example in
 `examples/basic`. It covers installing, composing a page, theming, every
