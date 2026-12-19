@@ -699,10 +699,13 @@ mise exec -- npx playwright install chromium   # once; or set CHROMIUM=/path/to/
 mise exec -- npm run check:browser
 ```
 
-`check:cross-browser` walks the same example through Firefox and WebKit: the
-system scheme and the theme switch, the desktop shell and its menu, the phone
-drawer, and the diagrams drawn at build time and by mermaid.js. `BROWSERS`
-picks the engines, comma-separated:
+`check:cross-browser` runs the built example in Firefox and WebKit. It checks
+the system scheme and the theme switch, the desktop shell and its menu, the
+phone drawer, the section bar, and diagrams drawn at build time and by
+mermaid.js. It follows a link into a hidden tab panel, moves between tabs
+with the keyboard, and checks that synced sets remember the choice on reload.
+It also opens search with Ctrl+K, types a query and opens a Pagefind result
+on another page with Enter. `BROWSERS` picks the engines, comma-separated:
 
 ```sh
 mise exec -- npx playwright install --with-deps firefox webkit   # once

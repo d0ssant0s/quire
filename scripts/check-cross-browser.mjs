@@ -2,8 +2,8 @@
 // a reader takes on every page, where an engine difference would break the
 // site. check-browser.mjs covers the details in Chromium; this covers only
 // the system scheme and the theme switch, the desktop shell and its menu,
-// the phone drawer, the documentation site's section bar, and the Mermaid
-// diagrams drawn at build time and by mermaid.js in the browser.
+// the phone drawer, the documentation site's section bar, tabs, search and
+// the Mermaid diagrams drawn at build time and by mermaid.js in the browser.
 //
 // BROWSERS lists the engines to run, comma-separated (default firefox,webkit);
 // `npx playwright install --with-deps firefox webkit` downloads them and the
@@ -121,6 +121,56 @@ async function journeys(name, browser) {
     }
   }
 
+  // Tabs: a link opens the hidden Windows panel. The arrow keys wrap, Home
+  // and End reach the ends, and Tab leaves the row for the selected panel.
+  const tabs = await open({ path: '/reading/#windows-path' });
+  await tabs.waitForFunction(() => customElements.get('quire-tabs'));
+  const shown = (name) => tabs.$$eval(`[role=tablist][aria-label="${name}"] ~ [role=tabpanel]:visible`,
+    (panels) => panels.map((panel) => panel.dataset.label).join());
+  expect('a link opens the Windows panel', await shown('Platform'), 'Windows');
+  const platform = tabs.getByRole('tablist', { name: 'Platform' });
+  await platform.getByRole('tab', { name: 'Windows' }).focus();
+  const step = async (key, label) => {
+    await tabs.keyboard.press(key);
+    expect(`${key} focuses the selected tab`, (await platform.locator('[aria-selected=true]:focus').allTextContents()).join(), label);
+    expect(`${key} shows the selected panel`, await shown('Platform'), label);
+  };
+  await step('ArrowRight', 'macOS');
+  await step('ArrowRight', 'Linux');
+  await step('End', 'Windows');
+  await step('Home', 'macOS');
+  await step('ArrowLeft', 'Windows');
+  expect('only Windows is a tab stop', await platform.getByRole('tab').evaluateAll((buttons) =>
+    buttons.filter((button) => button.tabIndex >= 0).map((button) => button.textContent).join()), 'Windows');
+  await tabs.keyboard.press('Tab');
+  expect('Tab moves to the Windows panel', await tabs.locator('[role=tabpanel][data-label=Windows]:focus').isVisible(), true);
+
+  // Both package manager sets follow the choice and remember it on reload.
+  await tabs.getByRole('tab', { name: 'pnpm' }).first().click();
+  expect('both package managers switch to pnpm', await shown('Package manager'), 'pnpm,pnpm');
+  await tabs.reload();
+  await tabs.waitForFunction(() => customElements.get('quire-tabs'));
+  expect('both package managers remember pnpm', await shown('Package manager'), 'pnpm,pnpm');
+  await close(tabs);
+
+  // Search the built Pagefind index from the guide. "clipboard" finds Page
+  // shell, so Enter has to navigate to a different page.
+  const search = await open();
+  search.setDefaultTimeout(15000);
+  try {
+    await search.waitForFunction(() => document.querySelector('[data-quire-search]') && !document.querySelector('astro-island[ssr]'));
+    await search.keyboard.press('Control+K');
+    await search.waitForSelector('[role=dialog] input:focus');
+    await search.keyboard.type('clipboard');
+    await search.getByRole('option', { name: /^Page shell/ }).waitFor();
+    await search.keyboard.press('ArrowDown');
+    await Promise.all([search.waitForURL(`${base}/shell/`), search.keyboard.press('Enter')]);
+    expect('Enter opens the Page shell result', await search.textContent('h1'), 'Page shell');
+  } catch (error) {
+    problems.push(`${name}: search: ${error.message}`);
+  }
+  await close(search);
+
   // Diagrams: static SVG from the build, and mermaid.js drawing the rest in this engine.
   const diagrams = await open({ path: '/diagrams/' });
   const inBrowser = '[data-quire-mermaid] > figure[data-quire-drawn="browser"]';
@@ -160,4 +210,4 @@ if (problems.length > 0) {
   console.error(`check-cross-browser: ${problems.length} problem(s)\n${problems.map((problem) => `- ${problem}`).join('\n')}`);
   process.exit(1);
 }
-console.log(`check-cross-browser: themes, theme switch, desktop shell and menu, phone drawer, the documentation site's section bar and diagrams ok in ${ran.join(' and ')}`);
+console.log(`check-cross-browser: themes, theme switch, desktop shell and menu, phone drawer, the documentation site's section bar, tabs, search and diagrams ok in ${ran.join(' and ')}`);
