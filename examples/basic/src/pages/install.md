@@ -34,7 +34,9 @@ or, in `package.json`:
 
 Before 1.0, only a breaking change raises the minor version, and features and
 fixes take the next patch. The caret range therefore takes every later release
-with the same minor version and no breaking one. The site's lockfile records the
+with the same minor version and no breaking one. The rule holds from 0.10.1 on:
+earlier minor releases carried features too, and 0.6.0 is the only one with a
+breaking change. The site's lockfile records the
 exact commit; `npm update @d0ssant0s/quire` moves it to the newest release in the
 range.
 

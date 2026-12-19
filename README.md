@@ -11,33 +11,8 @@ quire is an independent project, not affiliated with or endorsed by Astro.
 ## Status
 
 Early, before 1.0. Each release is a tag, and [CHANGELOG.md](CHANGELOG.md)
-lists every release that exists. Releases up to 0.10.1 hold the design tokens,
-the reading styles for rendered Markdown, the Tailwind theme over them, the
-page shell as Astro components, the copy controls, an integration that wires
-Tailwind and dual-theme code highlighting into the build, an opt-in
-integration that draws Mermaid diagrams, and three Vue components: search, a
-glossary filter and a glossary definition dialog.
-
-Two features are available since 0.10.2:
-
-- the reading components, `Callout`, `Breadcrumbs`, `PageNav`, `Tabs`,
-  `TabItem` and `CodeTabs`, and print styles, described in
-  [docs/reading.md](docs/reading.md);
-- translated built-in text through a `labels` object, described in
-  [docs/localization.md](docs/localization.md).
-
-Section navigation, a section bar beside a section panel, is
-available since 0.10.3.
-
-`Dialog`, a modal for a short task such as a form or a confirmation, is
-available since 0.10.4; see [Dialog](#dialog). So is `Tooltip`, a short hint
-for a control on hover and keyboard focus; see [Tooltip](#tooltip).
-
-[Popover](#popover) opens a panel beside a button and keeps the page usable.
-It is available since 0.10.4.
-
-[Lightbox](#lightbox) lets a reader enlarge one image or Mermaid diagram in a
-modal view and come back to the same place. It is available since 0.10.4.
+lists every release and what it adds. Each component below names the release
+that added it when that is later than 0.10.1.
 
 quire's documentation is a site built with quire: the example in
 `examples/basic`. It covers installing, composing a page, theming, every
@@ -53,7 +28,8 @@ Astro and Tailwind in the ranges quire supports. Each release is a tag, listed i
 [CHANGELOG.md](CHANGELOG.md). Before 1.0, only a breaking change raises the
 minor version; features and fixes take the next patch. So the caret range
 below takes every later release with the same minor version, and no breaking
-one:
+one. The rule holds from 0.10.1 on: earlier minor releases carried features
+too, and 0.6.0 is the only one with a breaking change.
 
 ```sh
 npm install astro@^7.4.0 tailwindcss@^4.3.3 "git+https://github.com/d0ssant0s/quire.git#semver:^0.10.1"

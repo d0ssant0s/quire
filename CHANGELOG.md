@@ -1,7 +1,9 @@
 # Changelog
 
 Each release is a tag in this repository; sites install one as described in
-the README. Before 1.0, a minor version marks a breaking change.
+the README. Before 1.0, a minor version marks a breaking change, from 0.10.1
+on; earlier minor releases carried features too, and 0.6.0 is the only one
+with a breaking change.
 
 `npm run release` writes each version's section from the conventional commits
 since the previous release, grouped as Breaking changes, Features, Changed,
