@@ -1,12 +1,14 @@
 // Dialog's journeys, the same in Chromium, Firefox and WebKit, where focus
 // trapping and Escape can differ: the documentation page's note editor opened
-// with the keyboard and the pointer, saved and cancelled, with focus returning
-// to its trigger; the confirmation; Close, Escape and a click outside on a form
+// with the keyboard and the pointer, Tab and Shift+Tab going round its controls
+// in order, saved by keyboard and cancelled, with focus returning to its
+// trigger; the confirmation; Close, Escape and a click outside on a form
 // dialog, each closing once and none submitting, while Enter in a field submits
 // without leaving the page; a dialog whose autofocus field is disabled, with
-// the site's own id and description; the long body at phone width, with Close
-// and the actions in reach; the tokens in both themes; and Close's name in
-// English and from the localized page's labels.
+// the site's own id and description, opened by its trigger and by a button
+// elsewhere; the long body at phone width scrolled to its end, with Close and
+// the actions in reach; the tokens in both themes; and Close's name in English
+// and from the localized page's labels.
 import assert from 'node:assert/strict';
 
 export async function checkDialog(browser, base) {
@@ -39,7 +41,6 @@ export async function checkDialog(browser, base) {
       assert.fail(`${what} does not close the dialog`);
     }
   };
-  const inside = (page) => page.evaluate(() => Boolean(document.activeElement?.closest('[data-quire-dialog]')));
   // The focused control, named as a reader would: Close by its label, a field by its id, a button by its text.
   const at = (page) => page.evaluate(() => {
     const element = document.activeElement;
@@ -83,15 +84,14 @@ export async function checkDialog(browser, base) {
       .filter((element) => !element.closest('[data-quire-dialog], [aria-hidden="true"], [inert]')).map((element) => element.outerHTML.slice(0, 60)));
     assert.deepEqual(exposed, [], 'the page behind the dialog is hidden from assistive technology');
     assert.equal(await docs.evaluate(() => getComputedStyle(document.body).pointerEvents), 'none', 'the page behind the dialog takes no clicks');
-    // Close, the field, Cancel and Save: Tab and Shift+Tab go round them more than once.
-    for (const key of ['Tab', 'Shift+Tab']) {
-      for (let step = 0; step < 6; step += 1) {
-        await docs.keyboard.press(key);
-        assert(await inside(docs), `${key} ${step + 1} times keeps focus inside the dialog`);
-      }
-    }
+    // Close, the field, Cancel and Save: Tab goes forward through them and
+    // back to Close, Shift+Tab backward and round to Save.
+    await goesRound(docs, 'Tab', ['Cancel', 'Save', 'Close', 'note-text'], 'the note editor');
+    await goesRound(docs, 'Shift+Tab', ['Close', 'Save', 'Cancel', 'note-text'], 'the note editor');
     await docs.locator('#note-text').fill('Updated from the keyboard');
-    await docs.getByRole('button', { name: 'Save' }).focus();
+    await docs.keyboard.press('Tab');
+    await docs.keyboard.press('Tab');
+    assert.equal(await at(docs), 'Save', 'two Tabs from the field reach Save');
     await docs.keyboard.press('Enter');
     await closed(docs, 'Save');
     assert.equal(await note(), 'Updated from the keyboard', 'Save shows the new note on the page');
@@ -185,23 +185,40 @@ export async function checkDialog(browser, base) {
     await closed(form, 'Escape in the dialog with a disabled field');
     await focused(form, '[data-disabled-trigger]', 'after Escape in the dialog with a disabled field');
     assert.equal(await disabledTrigger.getAttribute('aria-controls'), null, 'the closed dialog is controlled by nothing');
+    // Opened through v-model:open by a button elsewhere, it returns focus to that button.
+    await form.focus('[data-open-elsewhere]');
+    await form.keyboard.press('Enter');
+    await focused(form, '[data-quire-dialog-close]', 'opening from elsewhere focuses Close');
+    await form.keyboard.press('Escape');
+    await closed(form, 'Escape in the dialog opened from elsewhere');
+    await focused(form, '[data-open-elsewhere]', 'after Escape in the dialog opened from elsewhere');
     assert.deepEqual(form.errors, [], 'the fixture raises no error');
 
-    // At phone width the long body scrolls between the header and the actions,
-    // and Close stays on the screen.
+    // At phone width the long body scrolls between the header and the actions
+    // until its last paragraph shows, and Close and the actions stay in reach.
     const phone = await open('/fixtures/dialog/', { width: 360, height: 640 });
     await phone.locator('[data-long-trigger]').click();
     await dialog(phone).waitFor({ timeout: 3000 });
     const layout = () => phone.evaluate(() => {
       const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+      // An element takes a click at its centre when nothing covers it there.
+      const reachable = (element) => {
+        const rect = element.getBoundingClientRect();
+        const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+        return Boolean(hit && element.contains(hit));
+      };
       const close = box('[data-quire-dialog-close]');
-      const atClose = document.elementFromPoint(close.x + close.width / 2, close.y + close.height / 2);
       const body = document.querySelector('[data-quire-dialog-body]');
+      const last = body.querySelector('p:last-of-type');
+      const inBody = body.getBoundingClientRect();
+      const lastBox = last.getBoundingClientRect();
       return {
         dialog: box('[data-quire-dialog]'),
         actions: box('[data-quire-dialog-actions]'),
         close: { top: close.top, right: close.right },
-        closeReachable: Boolean(atClose?.closest('[data-quire-dialog-close]')),
+        closeReachable: reachable(document.querySelector('[data-quire-dialog-close]')),
+        actionsReachable: [...document.querySelectorAll('[data-quire-dialog-actions] button')].map((button) => `${button.textContent}:${reachable(button)}`),
+        lastShows: lastBox.top >= inBody.top && lastBox.bottom <= inBody.bottom && reachable(last),
         scrolls: body.scrollHeight > body.clientHeight,
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
@@ -214,11 +231,22 @@ export async function checkDialog(browser, base) {
     assert(before.scrolls, 'the long body scrolls');
     assert(before.closeReachable, 'Close is on the screen and takes clicks');
     assert(before.actions.bottom <= 640 - margin, 'the actions are on the screen');
+    assert.deepEqual(before.actionsReachable, ['Cancel:true', 'Send:true'], 'the actions take clicks');
+    assert(!before.lastShows, 'the last paragraph starts out of view');
     assert.equal(before.overflow, 0, 'the page does not scroll sideways');
-    await phone.locator('[data-quire-dialog-body]').evaluate((body) => body.scrollTo(0, body.scrollHeight));
-    const after = await layout();
+    // Scroll with the wheel over the body, as a reader would, until the last paragraph shows.
+    const middle = await phone.locator('[data-quire-dialog-body]').boundingBox();
+    await phone.mouse.move(middle.x + middle.width / 2, middle.y + middle.height / 2);
+    let after = before;
+    for (let turn = 0; turn < 40 && !after.lastShows; turn += 1) {
+      await phone.mouse.wheel(0, 400);
+      await phone.waitForTimeout(50);
+      after = await layout();
+    }
+    assert(after.lastShows, 'scrolling the body shows its last paragraph inside it');
     assert.deepEqual(after.close, before.close, 'Close stays put while the body scrolls');
     assert(after.closeReachable, 'Close is in reach at the end of the body');
+    assert.deepEqual(after.actionsReachable, ['Cancel:true', 'Send:true'], 'the actions are in reach at the end of the body');
     await phone.getByRole('button', { name: 'Close' }).click();
     await closed(phone, 'Close at phone width');
 
