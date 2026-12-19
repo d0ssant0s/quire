@@ -13,6 +13,8 @@
 // `mermaid({ browser: true })`; and a documentation site with the whole page
 // shell, the reading components and translated labels, and an MDX page, whose
 // diagram Sätteri draws and the unified processor leaves as code with a warning. The mermaid sites also build on unified.
+// One more site, with vue and the page shell, takes the lowest Astro that
+// quire's astro peer range admits, and must build and pass `astro check`.
 //
 // The install takes packages from the local npm cache and reaches the registry
 // only for those the cache lacks.
@@ -32,6 +34,16 @@ const mermaidVersion = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8
 const markdownRemark = '7.4.0';
 const mdxVersion = '8.2.0';
 
+// The lowest version a peer range admits, for the forms quire declares: ^x.y.z,
+// ~x.y.z, >=x.y.z or x.y.z. Anything else stops the check rather than guess.
+function lowest(range) {
+  const match = /^\s*(?:\^|~|>=)?\s*(\d+\.\d+\.\d+)\s*$/.exec(range);
+  if (!match) throw new Error(`check-install: cannot read the lowest version of the peer range "${range}"`);
+  return match[1];
+}
+const rootPackage = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+const astroFloor = lowest(rootPackage.peerDependencies.astro);
+
 const npm = process.env.npm_execpath ? [process.execPath, process.env.npm_execpath] : ['npm'];
 function run(cwd, command, args, what) {
   const result = spawnSync(command, args, { cwd, encoding: 'utf8', env: { ...process.env, CI: '1', ASTRO_TELEMETRY_DISABLED: '1' } });
@@ -49,13 +61,13 @@ try {
   if (!packed.ok) throw new Error(`npm pack failed\n${packed.output}`);
   const tarball = join(work, packed.output.trim().split('\n').pop());
 
-  const site = (name, { config, imports = '', page, files = {}, extra = {} }) => {
+  const site = (name, { config, imports = '', page, files = {}, extra = {}, astroVersion = astro }) => {
     const dir = join(work, name);
     mkdirSync(join(dir, 'src/pages'), { recursive: true });
     mkdirSync(join(dir, 'src/styles'), { recursive: true });
     writeFileSync(
       join(dir, 'package.json'),
-      JSON.stringify({ name, private: true, type: 'module', dependencies: { '@d0ssant0s/quire': `file:${tarball}`, astro, tailwindcss, ...extra } }),
+      JSON.stringify({ name, private: true, type: 'module', dependencies: { '@d0ssant0s/quire': `file:${tarball}`, astro: astroVersion, tailwindcss, ...extra } }),
     );
     writeFileSync(join(dir, 'astro.config.mjs'), `import { defineConfig } from 'astro/config';\nimport quire from '@d0ssant0s/quire';\n${imports}export default defineConfig({ integrations: [${config}] });\n`);
     writeFileSync(join(dir, 'src/styles/site.css'), "@import 'tailwindcss';\n@import '@d0ssant0s/quire/theme.css';\n");
@@ -294,7 +306,50 @@ const kept = true;
     "import { defineConfig } from 'astro/config';\nimport mdx from '@astrojs/mdx';\nimport { unified } from '@astrojs/markdown-remark';\nimport quire from '@d0ssant0s/quire';\nimport mermaid from '@d0ssant0s/quire/mermaid';\nexport default defineConfig({ integrations: [quire(), mermaid(), mdx()], markdown: { processor: unified() } });\n",
   );
 
-  for (const dir of [withVue, withoutVue, withMermaid, withBrowser, docsShell]) {
+  // The lowest Astro of the peer range, with vue, the page shell, the reading
+  // components and the public types, type-checked as well as built. MDX is left
+  // out: @astrojs/mdx asks for a later Astro than the floor may be.
+  const floor = site('astro-floor', {
+    config: 'quire({ vue: true })',
+    astroVersion: astroFloor,
+    extra: { '@astrojs/check': rootPackage.devDependencies['@astrojs/check'], typescript: rootPackage.devDependencies.typescript },
+    page: `---
+import type { NavItem, QuireLabels } from '@d0ssant0s/quire';
+import Callout from '@d0ssant0s/quire/components/Callout.astro';
+import Header from '@d0ssant0s/quire/components/Header.astro';
+import Page from '@d0ssant0s/quire/components/Page.astro';
+import PageNav from '@d0ssant0s/quire/components/PageNav.astro';
+import Sidebar from '@d0ssant0s/quire/components/Sidebar.astro';
+import TabItem from '@d0ssant0s/quire/components/TabItem.astro';
+import Tabs from '@d0ssant0s/quire/components/Tabs.astro';
+import ThemeScript from '@d0ssant0s/quire/components/ThemeScript.astro';
+import { navNeighbours } from '@d0ssant0s/quire/components/reading.ts';
+import Search from '@d0ssant0s/quire/vue/Search.vue';
+import '../styles/site.css';
+
+const sections: NavItem[] = [{ label: 'Home', href: '/' }, { label: 'Next', href: '/next/' }];
+const labels: QuireLabels = { locale: 'en' };
+---
+<html lang="en">
+  <head><meta charset="utf-8" /><title>floor</title><ThemeScript /></head>
+  <body>
+    <Page>
+      <Header slot="header" menu labels={labels}><a href="/" data-quire-brand>Floor</a></Header>
+      <Sidebar slot="sidebar" items={sections} current={Astro.url.pathname} />
+      <article class="quire-prose">
+        <Callout type="note" title="Floor">Built on the lowest Astro.</Callout>
+        <Tabs label="Package manager"><TabItem label="npm">npm install</TabItem><TabItem label="pnpm">pnpm add</TabItem></Tabs>
+      </article>
+      <Search client:load endpoint="/api/search" />
+      <PageNav {...navNeighbours(sections, Astro.url.pathname)} />
+    </Page>
+  </body>
+</html>
+`,
+    files: { 'tsconfig.json': JSON.stringify({ extends: 'astro/tsconfigs/strict', include: ['.astro/types.d.ts', '**/*'], exclude: ['dist'] }) },
+  });
+
+  for (const dir of [withVue, withoutVue, withMermaid, withBrowser, docsShell, floor]) {
     const installed = runNpm(dir, ['install', '--prefer-offline', '--no-audit', '--no-fund'], 'npm install');
     if (!installed.ok) throw new Error(`npm install failed in ${dir}\n${installed.output}`);
     if (!existsSync(join(dir, 'node_modules/@d0ssant0s/quire/src/index.ts'))) throw new Error(`quire is not under node_modules in ${dir}`);
@@ -410,6 +465,17 @@ const kept = true;
     if (html.includes('class="quire-diagram"') || !html.includes('data-language="mermaid"')) fail('mermaid() on the unified processor: the MDX mermaid block is not left a code block', article(html));
     if (!shellUnified.output.includes('under the unified processor quire draws no mermaid block in MDX')) fail('mermaid() on the unified processor: the build did not warn about the MDX mermaid block', shellUnified.output);
   }
+
+  const floorInstalled = JSON.parse(readFileSync(join(floor, 'node_modules/astro/package.json'), 'utf8')).version;
+  if (floorInstalled !== astroFloor) fail(`the lowest Astro of the peer range: the site installed astro ${floorInstalled}, not ${astroFloor}`);
+  const floorBuild = build(floor);
+  if (!floorBuild.ok) fail(`quire on astro ${astroFloor}, the lowest of the peer range: astro build failed`, floorBuild.output);
+  else {
+    const html = readFileSync(join(floor, 'dist/index.html'), 'utf8');
+    if (!html.includes('data-quire-shell') || !html.includes('<astro-island')) fail(`quire on astro ${astroFloor}: the page has no shell or no Search island`);
+  }
+  const floorCheck = run(floor, process.execPath, [join(floor, 'node_modules/astro/bin/astro.mjs'), 'check', '--minimumFailingSeverity', 'warning'], 'astro check');
+  if (!floorCheck.ok) fail(`quire on astro ${astroFloor}, the lowest of the peer range: astro check failed`, floorCheck.output);
 } catch (error) {
   fail(error.message);
 } finally {
@@ -420,4 +486,4 @@ if (problems.length > 0) {
   console.error(`check-install: ${problems.length} problem(s)\n\n${problems.join('\n\n')}`);
   process.exit(1);
 }
-console.log('check-install: quire installed from node_modules builds with and without vue, with mermaid at build time and in the browser on both Markdown processors, and as a documentation site with the page shell and MDX; a site without vue ships no script');
+console.log(`check-install: quire installed from node_modules builds with and without vue, with mermaid at build time and in the browser on both Markdown processors, and as a documentation site with the page shell and MDX; a site without vue ships no script; a site on astro ${astroFloor}, the lowest of the peer range, builds and type-checks`);
