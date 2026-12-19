@@ -1,5 +1,5 @@
 ---
-// The shell, article, search, glossary and diagram components in German: one
+// The shell, article, search, glossary, dialog, popover and diagram components in German: one
 // `labels` object, passed to each component, replaces their built-in text.
 // The search is the site's own, over the same Pagefind index as every other
 // page. See docs/localization.md.
@@ -17,6 +17,8 @@ import ThemeScript from '@d0ssant0s/quire/components/ThemeScript.astro';
 import { pendingTags, renderMermaidFigure } from '@d0ssant0s/quire/mermaid';
 import GlossaryFilter from '@d0ssant0s/quire/vue/GlossaryFilter.vue';
 import LocalizedDefinition from '../components/LocalizedDefinition.vue';
+import LocalizedDialog from '../components/LocalizedDialog.vue';
+import LocalizedPopover from '../components/LocalizedPopover.vue';
 import SiteSearch from '../components/SiteSearch.vue';
 import '../styles/site.css';
 
@@ -83,6 +85,8 @@ const de = {
     avoid: 'Vermeiden:',
     more: 'Zum vollständigen Glossar',
   },
+  dialog: { close: 'Schließen' },
+  popover: { close: 'Fenster schließen' },
   diagram: {
     source: 'Mermaid-Quelltext',
     diagram: 'Diagramm',
@@ -153,6 +157,9 @@ const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;
         </p>
         <h3 id="voraussetzungen">Voraussetzungen</h3>
         <Code code="npm install" lang="bash" themes={{ light: 'github-light', dark: 'github-dark' }} />
+        <p>Ein Dialog: Titel, Text und Knöpfe sind die der Website, der Name des Knopfs zum Schließen kommt aus den Bezeichnungen.</p>
+        <LocalizedDialog client:load labels={de} />
+        <LocalizedPopover client:load labels={de} />
         <h2 id="diagramme">Diagramme</h2>
         <p>Die beiden ersten Diagramme zeichnet der Build, das Kreisdiagramm zeichnet mermaid.js im Browser.</p>
         <Fragment set:html={flow} />

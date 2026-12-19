@@ -7,7 +7,8 @@
 //
 // The sites: with `quire({ vue: true })` and a hydrated Search.vue, both with
 // an endpoint and wrapped by a site component that passes a `pagefindSource`,
-// which must build and ship the islands; with `quire()` and no components, whose
+// and site components that wrap Dialog, Popover and Tooltip. These must build and ship the islands.
+// With `quire()` and no components, whose
 // pages must ship no script at all; with `quire()` and `mermaid()`, whose
 // Markdown page must have its diagram drawn as SVG and ship no script; with
 // `mermaid({ browser: true })`; and a documentation site with the whole page
@@ -85,8 +86,11 @@ try {
 import '../styles/site.css';
 import Search from '@d0ssant0s/quire/vue/Search.vue';
 import Indexed from '../components/Indexed.vue';
+import Confirm from '../components/Confirm.vue';
+import Related from '../components/Related.vue';
+import Hint from '../components/Hint.vue';
 ---
-<html lang="en"><head><title>vue</title></head><body><Search client:load endpoint="/api/search" /><Indexed client:load /></body></html>
+<html lang="en"><head><title>vue</title></head><body><Search client:load endpoint="/api/search" /><Indexed client:load /><Confirm client:load /><Related client:load /><Hint client:load /></body></html>
 `,
     // The wrapper a site writes to give Search a function, which an Astro page cannot pass.
     files: {
@@ -96,6 +100,39 @@ import { pagefindSource } from '@d0ssant0s/quire/search';
 const source = pagefindSource('/pagefind/', { filter: 'kind' });
 </script>
 <template><Search :source="source" /></template>
+`,
+      'src/components/Related.vue': `<script setup lang="ts">
+import Popover from '@d0ssant0s/quire/vue/Popover.vue';
+</script>
+<template>
+  <Popover label="More pages" :labels="{ popover: { close: 'Fermer' } }">
+    <template #trigger><button type="button">Related pages</button></template>
+    <a href="/">Home</a>
+  </Popover>
+</template>
+`,
+      // A site component with quire's Dialog, its trigger and its actions.
+      'src/components/Confirm.vue': `<script setup lang="ts">
+import Dialog from '@d0ssant0s/quire/vue/Dialog.vue';
+</script>
+<template>
+  <Dialog title="Confirm" :labels="{ dialog: { close: 'Fermer' } }">
+    <template #trigger><button type="button">Confirm</button></template>
+    <p>Sure?</p>
+    <template #actions="{ close }"><button type="button" @click="close">OK</button></template>
+  </Dialog>
+</template>
+`,
+      // A site component with quire's Tooltip around a button that already has a description.
+      'src/components/Hint.vue': `<script setup lang="ts">
+import Tooltip from '@d0ssant0s/quire/vue/Tooltip.vue';
+</script>
+<template>
+  <Tooltip text="Copie la commande.">
+    <button type="button" aria-describedby="hint-note">Copier</button>
+  </Tooltip>
+  <span id="hint-note">Note</span>
+</template>
 `,
     },
   });
@@ -374,6 +411,13 @@ const labels: QuireLabels = { locale: 'en' };
     const html = readFileSync(join(withVue, 'dist/index.html'), 'utf8');
     if (!html.includes('<astro-island')) fail('quire({ vue: true }): the page has no hydrated Search island');
     if (!html.includes('component-url="/_astro/Indexed.')) fail('quire({ vue: true }): the page has no island for the site component that passes a pagefindSource');
+    if (!html.includes('component-url="/_astro/Confirm.')) fail('quire({ vue: true }): the page has no island for the site component that wraps Dialog');
+    if (!/<button type="button" aria-haspopup="dialog"[^>]*>Confirm<\/button>/.test(html)) fail('quire({ vue: true }): Dialog did not render its trigger', html.slice(html.indexOf('<body')));
+    if (!html.includes('component-url="/_astro/Related.')) fail('quire({ vue: true }): the page has no island for the site component that wraps Popover');
+    if (!/<button [^>]*aria-expanded="false"[^>]*>Related pages<\/button>/.test(html)) fail('quire({ vue: true }): Popover did not render its collapsed trigger');
+    if (!html.includes('component-url="/_astro/Hint.')) fail('quire({ vue: true }): the page has no island for the site component that wraps Tooltip');
+    const hint = /<button aria-describedby="hint-note (quire-tooltip-[^"]+)"[^>]*>Copier<\/button><span id="([^"]+)" hidden>Copie la commande\.<\/span>/.exec(html);
+    if (!hint || hint[1] !== hint[2]) fail('quire({ vue: true }): Tooltip did not add its hint to the control\'s own description', html.slice(html.indexOf('<body')));
     if (files(withVue, '.js').length === 0) fail('quire({ vue: true }): the build emitted no script for the island');
   }
 

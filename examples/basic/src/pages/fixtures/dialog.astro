@@ -1,0 +1,10 @@
+---
+import Bare from '../../fixtures/layouts/Bare.astro';
+import DisabledFieldDialog from '../../fixtures/components/DisabledFieldDialog.vue';
+import LongFormDialog from '../../fixtures/components/LongFormDialog.vue';
+---
+<Bare title="Dialog">
+  <p class="mt-2 text-muted">A form dialog with a long body, and a dialog whose autofocus field is disabled, for the dialog's browser checks.</p>
+  <LongFormDialog client:load />
+  <DisabledFieldDialog client:load />
+</Bare>

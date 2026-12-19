@@ -3,8 +3,8 @@
 // contents tree, a table that scrolls in its frame, a targeted source line,
 // reduced motion, the scrollbars that show only when wanted, the search: against a stand-in endpoint, a stand-in source
 // function and the site's own Pagefind index, built and under `astro dev`, the
-// glossary filter and definition dialog, and the Mermaid diagrams drawn at build
-// time and in the browser, and all of them with a site's localized labels. Then
+// glossary filter and definition dialog, Dialog, Popover, Tooltip and the
+// Mermaid diagrams drawn at build time and in the browser, and all of them with a site's localized labels. Then
 // the documentation site itself: every internal link and fragment resolves,
 // every page fits a phone, and no page reaches for the stand-in endpoint; the
 // section bar and the section panel at desktop and phone widths; and
@@ -22,6 +22,9 @@ import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { checkReading, checkReadingInDev } from './check-reading.mjs';
+import { checkDialog } from './check-dialog.mjs';
+import { checkPopover } from './check-popover.mjs';
+import { checkTooltip } from './check-tooltip.mjs';
 import { checkDocsSections } from './check-docs-sections.mjs';
 import { checkSectionCollapse } from './check-section-collapse.mjs';
 import { checkSections } from './check-sections.mjs';
@@ -1683,7 +1686,7 @@ const docs = new Map();
     const target = docs.get(to);
     if (hash && target && !target.includes(`id="${hash}"`)) problems.push(`site: ${from} links to ${to}#${hash}, which has no such id`);
   }
-  for (const path of ['/', '/install/', '/compose/', '/theming/', '/shell/', '/reading/', '/search/', '/glossary-tools/', '/guide/', '/diagrams/', '/localization/', '/localized/', '/glossary/']) {
+  for (const path of ['/', '/install/', '/compose/', '/theming/', '/shell/', '/reading/', '/search/', '/glossary-tools/', '/dialog/', '/popover/', '/tooltip/', '/guide/', '/diagrams/', '/localization/', '/localized/', '/glossary/']) {
     if (!docs.has(path)) problems.push(`site: the home page does not lead to ${path}`);
   }
 }
@@ -1739,8 +1742,8 @@ for (const path of docs.keys()) {
 // collapsing the panel beside the section bar (check-section-collapse.mjs),
 // the phone drawer (check-section-drawer.mjs) and the documentation site in
 // section-bar mode (check-docs-sections.mjs); the reading components, on the
-// built site and under astro dev.
-for (const run of [() => checkSections(browser, base), () => checkSectionCollapse(browser, base), () => checkSectionDrawer(browser, base), () => checkDocsSections(browser, base), () => checkReading(browser, base), () => checkReadingInDev(browser)]) {
+// built site and under astro dev; and the Dialog, Popover and Tooltip journeys.
+for (const run of [() => checkSections(browser, base), () => checkSectionCollapse(browser, base), () => checkSectionDrawer(browser, base), () => checkDocsSections(browser, base), () => checkReading(browser, base), () => checkReadingInDev(browser), () => checkDialog(browser, base), () => checkPopover(browser, base), () => checkTooltip(browser, base)]) {
   try {
     await run();
   } catch (error) {
@@ -1818,4 +1821,4 @@ if (problems.length) {
   for (const problem of problems) console.error(`check-browser: ${problem}`);
   process.exit(1);
 }
-console.log(`check-browser: themes, code, shell, menu, theme switch, sidebar, contents tree, navigation style, narrow screens and focus, section bar and section panel, collapsing beside the section bar, the phone drawer with the section bar, the documentation site's section bar, search (endpoint, source, site-driven, and Pagefind built and under astro dev), glossary filter and definition, copy controls, tables, source lines, diagrams, localized labels, reading components (built and under astro dev), and ${docs.size} documentation pages with their links ok`);
+console.log(`check-browser: themes, code, shell, menu, theme switch, sidebar, contents tree, navigation style, narrow screens and focus, section bar and section panel, collapsing beside the section bar, the phone drawer with the section bar, the documentation site's section bar, search (endpoint, source, site-driven, and Pagefind built and under astro dev), glossary filter and definition, Dialog, Popover, Tooltip, copy controls, tables, source lines, diagrams, localized labels, reading components (built and under astro dev), and ${docs.size} documentation pages with their links ok`);

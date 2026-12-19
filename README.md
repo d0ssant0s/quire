@@ -29,6 +29,13 @@ Two features are available since 0.10.2:
 Section navigation, a section bar beside a section panel, is
 available since 0.10.3.
 
+`Dialog`, a modal for a short task such as a form or a confirmation, is
+available since 0.10.4; see [Dialog](#dialog). So is `Tooltip`, a short hint
+for a control on hover and keyboard focus; see [Tooltip](#tooltip).
+
+[Popover](#popover) opens a panel beside a button and keeps the page usable.
+It is available since 0.10.4.
+
 quire's documentation is a site built with quire: the example in
 `examples/basic`. It covers installing, composing a page, theming, every
 component with a working example and copyable code, search, the glossary,
@@ -274,6 +281,9 @@ site's, which passes the function to quire's.
 | Component | What it does |
 | --- | --- |
 | `Search` | A search dialog opened from the header, with Ctrl+K or ⌘K, or by the site's own code. Its answers come from an `endpoint` or a `source` function |
+| `Dialog` | A modal dialog with the site's trigger, title, body and actions, for a form, a confirmation or a passage |
+| `Popover` | A non-modal panel of links or controls anchored to the site's button |
+| `Tooltip` | A short hint for one of the site's controls, shown on hover and keyboard focus, which adds to the control's name |
 
 ### Search
 
@@ -450,6 +460,116 @@ It emits `close` on Close, Escape or a click outside; the site then sets
 ```vue
 <GlossaryDefinition :entry="entry" url="/glossary/" @close="entry = null" />
 ```
+
+### Dialog
+
+**`Dialog`** (`@d0ssant0s/quire/vue/Dialog.vue`), since 0.10.4, is a modal
+dialog for a short task, so a reader can finish it without leaving the
+article. The site supplies the trigger, the title, the body and the actions,
+and decides what saving and cancelling do; quire opens and closes the dialog
+and handles focus. Because the actions run the site's code, the dialog sits in
+a Vue component of the site's own, which a page hydrates. The documentation
+site's Dialog page, `/dialog/` (source in
+[examples/basic/src/pages/dialog.astro](examples/basic/src/pages/dialog.astro)),
+has the working note editor, a confirmation and copyable code.
+
+| Prop | |
+| --- | --- |
+| `title` | The heading, which also names the dialog for screen readers. Required |
+| `description` | A sentence under the title that also describes the dialog |
+| `v-model:open` | Whether the dialog is open. Default `false`; without `v-model` the dialog keeps the state itself |
+| `form` | Make the dialog a `<form>` around the body and the actions; submitting emits `submit` instead of loading a page |
+| `labels` | Close's name in the site's language, from the `dialog` section; see [docs/localization.md](docs/localization.md) |
+
+Other attributes go on the dialog element; the trigger's `aria-controls`
+follows its `id`, and the site's own `aria-describedby` describes it when there
+is no `description`. Slots: `trigger`, one element such as a `button` that
+opens the dialog; the default slot, the body, which scrolls; and `actions`, the
+buttons along the foot. The body and the actions receive `close`. It emits
+`update:open` once per change and, with `form`, `submit` with the
+`SubmitEvent`; the site saves, then sets `open` to `false`.
+
+Opening moves focus to the first field marked `autofocus` that can take focus,
+otherwise to Close, and a screen reader announces a dialog named by the title.
+Tab and Shift+Tab stay inside while the rest of the page is hidden from
+assistive technology, takes no clicks and does not scroll. Close, Escape and a
+click outside close it without submitting, and focus returns to the element
+that had it when the dialog opened, or to the trigger. The title and Close stay
+at the top and the actions at the foot while a long body scrolls, so Close is
+in reach on a phone. Give the site's own non-submit buttons `type="button"`.
+
+```vue
+<Dialog :open="editing" title="Edit note" form @update:open="edit" @submit="save">
+  <template #trigger><button type="button">Edit note</button></template>
+  <label for="note-text">Note</label>
+  <textarea id="note-text" v-model="draft" autofocus required />
+  <template #actions="{ close }">
+    <button type="button" @click="close">Cancel</button>
+    <button type="submit">Save</button>
+  </template>
+</Dialog>
+```
+
+### Popover
+
+**`Popover`** (`@d0ssant0s/quire/vue/Popover.vue`), since 0.10.4, opens a
+small panel beside a button. See the [Popover page](examples/basic/src/pages/popover.astro)
+at `/popover/` for the API, a working reading list and the copyable
+[Related pages example](examples/basic/src/components/RelatedPages.vue).
+
+Give the `trigger` slot one button, put links or controls in the default
+slot and name the panel for screen readers with `label`. Other attributes
+go on the panel. The default slot receives a `close` function. Use
+`v-model:open` to control the panel or listen for `update:open` to follow
+its state. It starts closed. The [labels object](docs/localization.md)
+supplies `popover.close`, the name and tooltip of Close.
+
+Opening focuses the panel. Escape and Close return focus to the trigger.
+Tab goes through the controls and continues after the trigger. Clicking or
+tapping elsewhere dismisses the panel without taking focus back. The panel
+follows the button on scroll and resize and fits the available space.
+
+### Tooltip
+
+**`Tooltip`** (`@d0ssant0s/quire/vue/Tooltip.vue`), since 0.10.4, shows a short
+hint for one control while the pointer rests on it or the keyboard focuses it,
+and the control keeps working as before. It wraps the site's own control, so
+both sit in a Vue component of the site's, which a page hydrates. The
+documentation site's Tooltip page, `/tooltip/` (source in
+[examples/basic/src/pages/tooltip.astro](examples/basic/src/pages/tooltip.astro)),
+has working copy buttons and copyable code.
+
+| Prop | |
+| --- | --- |
+| `text` | The hint in the site's language: a short sentence of plain text that adds to the control's name. Required |
+
+The default slot holds one focusable element, such as a `button` or a link,
+with a name of its own. quire adds the hint to the element's
+`aria-describedby`, after the descriptions it already has, through a hidden copy
+of the text, so a screen reader reads it once; the bubble itself is hidden from
+assistive technology, holds nothing focusable and never covers the control.
+Other attributes go on the bubble. Tooltip has no text of its own, so it takes
+no `labels`.
+
+The hint shows after 300 ms of hover and at once on keyboard focus, not on a
+click. The pointer can move onto it, and it stays while the pointer is on the
+control or the hint or the control has keyboard focus. Escape closes it without
+moving focus, and it stays away until focus or the pointer leaves the control.
+Pressing the control closes it and does what the control does; on a touch
+screen a tap activates the control and shows no hint, so the control's name
+must say what it does. The hint wraps within 20rem and the screen, and moves
+below the control near the top. Don't give the control a `title` too, or the
+browser shows its own hint as well.
+
+```vue
+<Tooltip text="Copies the install command to the clipboard.">
+  <button type="button" @click="copy">Copy install command</button>
+</Tooltip>
+```
+
+A tooltip is for a sentence that helps but is not needed. Content with a link,
+a button or a field, long or structured content, or content a touch screen
+reader must see calls for a popover, which opens on a press and takes focus.
 
 ## Article controls
 
@@ -639,8 +759,8 @@ that bypasses the tokens, packs the package and verifies that it ships `LICENSE`
 and `THIRD-PARTY-NOTICES.md` and none of the repository's tooling.
 It checks public files for private tracker references, tests what the Mermaid
 integration draws, leaves as code and lets through, and builds sites that
-install the packed package, with `mermaid()` and with `mermaid({ browser: true })`,
-which must stop when the site lacks mermaid, and a documentation site with the
+install the packed package: with Search, Dialog, Popover and Tooltip islands, with `mermaid()`
+and with `mermaid({ browser: true })`, which must stop when the site lacks mermaid, and a documentation site with the
 whole page shell and an MDX page, whose diagram Sätteri draws and the unified
 processor leaves as code. One more such site takes the lowest Astro of the
 `astro` peer range, read from `package.json`, and must build and pass
@@ -686,7 +806,7 @@ system scheme, highlighted code, the shell at desktop and phone widths, the
 menu button on both, the theme switch and what it remembers, the current-page
 mark and the contents rail, the copy controls, tables scrolling in their frame, a linked source
 line, the scrollbars that show only when wanted, reduced motion, search against
-a stand-in endpoint and source, the glossary tools, the localized labels, and the
+a stand-in endpoint and source, the glossary tools, Dialog, Popover, Tooltip, the localized labels, and the
 Mermaid diagrams, drawn at build time and in the browser, in both themes, after
 a theme switch, without script and on a phone. On the documentation site it
 follows every link from the home page and checks that each page and fragment
@@ -699,10 +819,17 @@ mise exec -- npx playwright install chromium   # once; or set CHROMIUM=/path/to/
 mise exec -- npm run check:browser
 ```
 
-`check:cross-browser` walks the same example through Firefox and WebKit: the
-system scheme and the theme switch, the desktop shell and its menu, the phone
-drawer, and the diagrams drawn at build time and by mermaid.js. `BROWSERS`
-picks the engines, comma-separated:
+`check:cross-browser` runs the built example in Firefox and WebKit. It checks
+the system scheme and the theme switch, the desktop shell and its menu, the
+phone drawer, the section bar, and diagrams drawn at build time and by
+mermaid.js. It follows a link into a hidden tab panel, moves between tabs
+with the keyboard, and checks that synced sets remember the choice on reload.
+It also opens search with Ctrl+K, types a query and opens a Pagefind result
+on another page with Enter, and runs the keyboard, pointer and phone
+journeys in `scripts/check-dialog.mjs` and `scripts/check-popover.mjs`, and
+Tooltip's hover, keyboard, Escape, touch and phone journeys in
+`scripts/check-tooltip.mjs`. `check:browser` runs these in
+Chromium too. `BROWSERS` picks the engines, comma-separated:
 
 ```sh
 mise exec -- npx playwright install --with-deps firefox webkit   # once

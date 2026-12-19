@@ -69,7 +69,8 @@ Import that stylesheet from the site's layout. Utilities such as `bg-surface`,
 
 ### Interactive components
 
-[Search](/search/) and the [glossary tools](/glossary-tools/) are Vue components.
+[Search](/search/), the [glossary tools](/glossary-tools/), [Dialog](/dialog/),
+[Popover](/popover/) and [Tooltip](/tooltip/) are Vue components.
 A site that uses one turns on Vue through the integration's option, and hydrates
 the component with a `client:` directive:
 
@@ -108,5 +109,6 @@ every release that exists.
 | Mermaid diagrams under the unified Markdown processor | 0.10.1 |
 | `Callout`, `Breadcrumbs`, `PageNav`, `Tabs`, `TabItem`, `CodeTabs` and print styles | 0.10.2 |
 | Translated built-in text with `labels` | 0.10.2 |
+| `Popover` | 0.10.4 |
 
 A site on `^0.10.1` gets the 0.10.2 features through `npm update`.

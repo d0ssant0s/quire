@@ -1,0 +1,168 @@
+---
+// Dialog: a modal for a short task, shown working with the site's own note
+// editor, a form and a confirmation.
+import type { MarkdownHeading } from 'astro';
+import Snippet from '../components/Snippet.astro';
+import NoteEditor from '../components/NoteEditor.vue';
+import Docs from '../layouts/Docs.astro';
+
+const headings: MarkdownHeading[] = [
+  { depth: 2, slug: 'try-it', text: 'Try it' },
+  { depth: 2, slug: 'use-it', text: 'Use it' },
+  { depth: 2, slug: 'api', text: 'Props, events and slots' },
+  { depth: 2, slug: 'focus', text: 'Focus and closing' },
+  { depth: 2, slug: 'forms', text: 'Forms' },
+  { depth: 2, slug: 'confirmations', text: 'Confirmations' },
+  { depth: 2, slug: 'layout', text: 'Long content and small screens' },
+  { depth: 2, slug: 'labels', text: 'Labels' },
+];
+---
+<Docs
+  title="Dialog"
+  description="A modal dialog for a short task, such as a form or a confirmation, so a reader can finish it without leaving the article. The site supplies the trigger, the title, the body and the actions, and decides what saving and cancelling do."
+  since="0.10.4"
+  headings={headings}
+>
+  <p>
+    <code>Dialog</code> is a Vue component, <code>@d0ssant0s/quire/vue/Dialog.vue</code>, built on Reka UI's dialog. The site turns Vue on with
+    <code>quire({'{ vue: true }'})</code> (see <a href="/install/">Install</a>).
+  </p>
+
+  <h2 id="try-it">Try it</h2>
+  <p>
+    Choose Edit note, change the text and choose Save. The note above the buttons changes, and focus returns to Edit note.
+    Open it again, type, and press Escape: the draft is discarded. Reset note asks first.
+  </p>
+  <NoteEditor client:load />
+
+  <h2 id="use-it">Use it</h2>
+  <p>
+    The trigger, the body and the actions are the site's markup and its code, so the dialog lives in a small Vue component of the site's own, which an
+    Astro page hydrates. This is the editor above, without its styling:
+  </p>
+  <Snippet lang="vue" code={`
+<!-- src/components/NoteEditor.vue -->
+<script setup lang="ts">
+import Dialog from '@d0ssant0s/quire/vue/Dialog.vue';
+import { ref } from 'vue';
+
+const note = ref('Check the token names before the release.');
+const draft = ref('');
+const editing = ref(false);
+
+// Each opening starts from the saved note, so Cancel, Close and Escape discard the draft.
+function edit(open: boolean) {
+  if (open) draft.value = note.value;
+  editing.value = open;
+}
+
+function save() {
+  note.value = draft.value;
+  editing.value = false;
+}
+</script>
+
+<template>
+  <p>{{ note }}</p>
+  <Dialog :open="editing" title="Edit note" description="Change the note on this page." form @update:open="edit" @submit="save">
+    <template #trigger>
+      <button type="button">Edit note</button>
+    </template>
+    <label for="note-text">Note</label>
+    <textarea id="note-text" v-model="draft" autofocus required rows="4" />
+    <template #actions="{ close }">
+      <button type="button" @click="close">Cancel</button>
+      <button type="submit">Save</button>
+    </template>
+  </Dialog>
+</template>
+`} />
+  <Snippet code={`
+---
+import NoteEditor from '../components/NoteEditor.vue';
+---
+<NoteEditor client:load />
+`} />
+
+  <h2 id="api">Props, events and slots</h2>
+  <table>
+    <thead><tr><th>Prop</th><th>Default</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>title</code></td><td></td><td>The heading at the top, which also names the dialog for screen readers. Required</td></tr>
+      <tr><td><code>description</code></td><td></td><td>A sentence under the title, read out with the name when the dialog opens</td></tr>
+      <tr><td><code>v-model:open</code></td><td><code>false</code></td><td>Whether the dialog is open. Without <code>v-model</code> the dialog keeps the state itself, and <code>update:open</code> still reports each change</td></tr>
+      <tr><td><code>form</code></td><td><code>false</code></td><td>Make the dialog a <code>&lt;form&gt;</code>; see <a href="#forms">Forms</a></td></tr>
+      <tr><td><code>labels</code></td><td></td><td>quire's own text in the site's language; see <a href="#labels">Labels</a></td></tr>
+    </tbody>
+  </table>
+  <p>
+    Other attributes, such as an <code>id</code> or a <code>data-</code> attribute, go on the dialog element. The trigger's <code>aria-controls</code> names
+    the dialog's own <code>id</code>, and an <code>aria-describedby</code> of the site's describes the dialog when there is no <code>description</code>.
+  </p>
+  <table>
+    <thead><tr><th>Event</th><th>When</th></tr></thead>
+    <tbody>
+      <tr><td><code>update:open</code></td><td>With <code>true</code> when the trigger opens it; with <code>false</code> on Close, Escape, a click outside or the <code>close</code> slot function. Once per change</td></tr>
+      <tr><td><code>submit</code></td><td>With the <code>SubmitEvent</code>, when a <code>form</code> dialog is submitted. The page stays where it is, and the dialog stays open until the site closes it</td></tr>
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th>Slot</th><th>Holds</th></tr></thead>
+    <tbody>
+      <tr><td><code>trigger</code></td><td>One element, such as a <code>button</code>, that opens the dialog. quire adds <code>aria-haspopup</code>, <code>aria-expanded</code> and <code>aria-controls</code>. Leave it out to open the dialog only through <code>open</code></td></tr>
+      <tr><td>default</td><td>The body. It receives <code>close</code>, a function that closes the dialog</td></tr>
+      <tr><td><code>actions</code></td><td>The buttons along the foot, such as Cancel and Save. It receives <code>close</code> too</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="focus">Focus and closing</h2>
+  <ul>
+    <li>Opening moves focus into the dialog: to the first field marked <code>autofocus</code> that can take focus, otherwise to Close. A disabled field is passed over. A screen reader announces a dialog with the title as its name, and the description when there is one.</li>
+    <li>Tab and Shift+Tab cycle through the dialog's controls and never leave it. The rest of the page is hidden from assistive technology, takes no clicks and does not scroll.</li>
+    <li>Close, Escape and a click outside close the dialog once, with <code>update:open</code> and <code>false</code>. None of them submits a form.</li>
+    <li>Focus returns to the element that had it when the dialog opened, or to the trigger, whether the dialog closed itself or the site closed it after saving. A dialog that a button elsewhere opened through <code>open</code> returns focus to that button.</li>
+  </ul>
+
+  <h2 id="forms">Forms</h2>
+  <p>
+    With <code>form</code>, the dialog element is a <code>&lt;form&gt;</code> around the body and the actions. A <code>type="submit"</code> button in the
+    actions submits it, and so does Enter in a single-line field. The browser checks <code>required</code> and the other constraints first. quire then
+    cancels the page load and emits <code>submit</code>; the site saves and sets <code>open</code> to <code>false</code>, or leaves the dialog open to show an error.
+  </p>
+  <p>
+    Give every other button in the dialog <code>type="button"</code>, as Cancel has above: a button without a type submits its form. Close is already one.
+  </p>
+
+  <h2 id="confirmations">Confirmations</h2>
+  <p>A confirmation is a dialog without <code>form</code>, whose actions run the site's code and close it:</p>
+  <Snippet lang="vue" code={`
+<Dialog title="Reset the note?">
+  <template #trigger>
+    <button type="button">Reset note</button>
+  </template>
+  <p>The note goes back to its original text. Your changes are lost.</p>
+  <template #actions="{ close }">
+    <button type="button" @click="close">Cancel</button>
+    <button type="button" @click="note = original; close()">Reset</button>
+  </template>
+</Dialog>
+`} />
+
+  <h2 id="layout">Long content and small screens</h2>
+  <p>
+    The dialog is at most 36rem wide and leaves a 1rem margin on every side of the screen. The title and Close stay at the top and the actions at the
+    foot, and the body between them scrolls, so Close stays in reach on a phone however long the body is. Its colours, border and radius come from
+    quire's tokens, so it follows the theme switch.
+  </p>
+
+  <h2 id="labels">Labels</h2>
+  <p>
+    The title, the description and the actions are the site's text. quire's own is the name of Close, which it reads from the <code>dialog</code> section of
+    a <a href="/localization/">labels object</a>:
+  </p>
+  <Snippet lang="vue" code={`
+<Dialog title="Notiz bearbeiten" :labels="{ locale: 'de', dialog: { close: 'Schließen' } }">
+  …
+</Dialog>
+`} />
+</Docs>
