@@ -63,7 +63,8 @@ with English defaults for every key, as `Dialog.vue` reads `dialog`. A new
 component adds its own section rather than borrowing another's, so a
 translation of one never changes the other. Text the site writes into a
 component, such as `Dialog`'s `title` and the content of its slots, is the
-site's, and the labels object does not touch it.
+site's, and the labels object does not touch it. `Tooltip.vue` has no text of
+its own and takes no `labels`: its hint is the site's `text` prop.
 
 The reading components, `Callout`, `Breadcrumbs`, `PageNav`, `Tabs`,
 `TabItem` and `CodeTabs`, take no `labels` object. Their text comes from props
@@ -268,6 +269,6 @@ as the localized example does.
   leave out `{shortcut}` and name the keys itself.
 - Text the site supplies stays the site's: navigation items, headings, search
   results and filter names, glossary entries, a dialog's title, description,
-  body and actions, a popover's name, trigger and content, and diagram content.
+  body and actions, a popover's name, trigger and content, a tooltip's hint, and diagram content.
 - Pagefind's own scripts and mermaid.js's drawing text are not quire's.
 - Console warnings and build messages stay English.

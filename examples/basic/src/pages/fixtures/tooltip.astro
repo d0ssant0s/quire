@@ -1,0 +1,8 @@
+---
+import Bare from '../../fixtures/layouts/Bare.astro';
+import EdgeTooltips from '../../fixtures/components/EdgeTooltips.vue';
+---
+<Bare title="Tooltip">
+  <p class="mt-2 text-muted">Tooltips at the edges of the screen, with a long translation, for the tooltip's browser checks.</p>
+  <EdgeTooltips client:load />
+</Bare>

@@ -69,8 +69,8 @@ Import that stylesheet from the site's layout. Utilities such as `bg-surface`,
 
 ### Interactive components
 
-[Search](/search/), the [glossary tools](/glossary-tools/), [Dialog](/dialog/) and
-[Popover](/popover/) are Vue components.
+[Search](/search/), the [glossary tools](/glossary-tools/), [Dialog](/dialog/),
+[Popover](/popover/) and [Tooltip](/tooltip/) are Vue components.
 A site that uses one turns on Vue through the integration's option, and hydrates
 the component with a `client:` directive:
 

@@ -1,0 +1,135 @@
+---
+// Tooltip: a short hint for one control, shown working on the site's own copy
+// buttons.
+import type { MarkdownHeading } from 'astro';
+import Snippet from '../components/Snippet.astro';
+import CopyLines from '../components/CopyLines.vue';
+import Docs from '../layouts/Docs.astro';
+
+const headings: MarkdownHeading[] = [
+  { depth: 2, slug: 'try-it', text: 'Try it' },
+  { depth: 2, slug: 'use-it', text: 'Use it' },
+  { depth: 2, slug: 'api', text: 'Props and slot' },
+  { depth: 2, slug: 'showing', text: 'Showing and hiding' },
+  { depth: 2, slug: 'screen-readers', text: 'Screen readers' },
+  { depth: 2, slug: 'touch', text: 'Touch screens' },
+  { depth: 2, slug: 'layout', text: 'Long text and small screens' },
+  { depth: 2, slug: 'popover', text: 'When to use a popover instead' },
+  { depth: 2, slug: 'labels', text: 'Translations' },
+];
+---
+<Docs
+  title="Tooltip"
+  description="A short hint that explains a control while the pointer rests on it or the keyboard focuses it. The control keeps working and keeps its own name; the hint only adds to it."
+  since="0.10.4"
+  headings={headings}
+>
+  <p>
+    <code>Tooltip</code> is a Vue component, <code>@d0ssant0s/quire/vue/Tooltip.vue</code>, built on Reka UI's tooltip. The site turns Vue on with
+    <code>quire({'{ vue: true }'})</code> (see <a href="/install/">Install</a>).
+  </p>
+
+  <h2 id="try-it">Try it</h2>
+  <p>
+    Press Tab until Copy import line has focus: its hint says what it copies. Press Escape to put the hint away, then Enter to copy, without
+    moving focus. Rest the pointer on a button to see its hint, and move onto the hint to read it; it stays until the pointer leaves both.
+  </p>
+  <CopyLines client:load />
+
+  <h2 id="use-it">Use it</h2>
+  <p>
+    Tooltip wraps one control of the site's own, so both sit in a small Vue component that an Astro page hydrates. This is the first button above,
+    without its styling:
+  </p>
+  <Snippet lang="vue" code={`
+<!-- src/components/CopyLines.vue -->
+<script setup lang="ts">
+import Tooltip from '@d0ssant0s/quire/vue/Tooltip.vue';
+
+const line = "import Tooltip from '@d0ssant0s/quire/vue/Tooltip.vue';";
+
+function copy() {
+  navigator.clipboard.writeText(line);
+}
+</script>
+
+<template>
+  <Tooltip text="Copies the import line, to paste into the script of a Vue component.">
+    <button type="button" @click="copy">Copy import line</button>
+  </Tooltip>
+</template>
+`} />
+  <Snippet code={`
+---
+import CopyLines from '../components/CopyLines.vue';
+---
+<CopyLines client:load />
+`} />
+
+  <h2 id="api">Props and slot</h2>
+  <table>
+    <thead><tr><th>Prop</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>text</code></td><td>The hint, in the site's language: a short sentence that adds to the control's name. Plain text only. Required</td></tr>
+    </tbody>
+  </table>
+  <p>Other attributes, such as a <code>data-</code> attribute, go on the hint's bubble.</p>
+  <table>
+    <thead><tr><th>Slot</th><th>Holds</th></tr></thead>
+    <tbody>
+      <tr><td>default</td><td>
+        One focusable element, such as a <code>button</code> or a link, or a component that renders one. It needs a name of its own, from its text or an
+        <code>aria-label</code>. quire adds the hint to its <code>aria-describedby</code> and leaves its other attributes and listeners alone
+      </td></tr>
+    </tbody>
+  </table>
+  <p>
+    Don't give the control a <code>title</code> as well: the browser would show its own hint beside quire's, and a screen reader would read both.
+  </p>
+
+  <h2 id="showing">Showing and hiding</h2>
+  <ul>
+    <li>Resting the pointer on the control shows the hint after 300 ms. Focusing it with the keyboard shows the hint at once; a click does not.</li>
+    <li>The pointer can move from the control onto the hint, and the hint stays while the pointer is on either or the control has keyboard focus.</li>
+    <li>It closes once the pointer has left both and the control no longer has keyboard focus.</li>
+    <li>Escape closes the hint and leaves focus on the control. The hint stays away, even when the pointer then rests on the control, until focus or the pointer leaves the control.</li>
+    <li>Pressing the control closes the hint and does what the control does. The hint never sits over the control, so it never takes the press.</li>
+  </ul>
+
+  <h2 id="screen-readers">Screen readers</h2>
+  <p>
+    The control's <code>aria-describedby</code> names a hidden copy of the hint, after any descriptions the control already had, so a screen reader
+    reads the control's name, then its descriptions and the hint, once. The bubble is hidden from assistive technology, holds no link or button, and
+    takes no focus. Each tooltip has its own id, so a page with many hints describes each control with its own.
+  </p>
+
+  <h2 id="touch">Touch screens</h2>
+  <p>
+    A tap activates the control on the first try and shows no hint, because a touch screen has nothing to hover. Write the control's name so that it
+    says what the control does without the hint, as Copy import line does: the hint only adds detail.
+  </p>
+
+  <h2 id="layout">Long text and small screens</h2>
+  <p>
+    The hint sits above the control, or below it when there is no room above, and shifts sideways to stay 8px inside the screen. It is at most 20rem
+    wide, and narrower on a small screen, and wraps however long a translation is. Its colours come from quire's text and page tokens, inverted, so it
+    follows the theme switch.
+  </p>
+
+  <h2 id="popover">When to use a popover instead</h2>
+  <p>
+    A tooltip is for a sentence that is useful but not needed. Reach for a <a href="/popover/">popover</a> when the content is interactive, such as a
+    link, a button or a form field, when it is long or structured, or when a reader on a touch screen must be able to see it. A popover opens on a
+    press, takes focus, and stays until the reader closes it.
+  </p>
+
+  <h2 id="labels">Translations</h2>
+  <p>
+    The hint is the site's text, so the site passes it in the page's language, and Tooltip has no labels of its own:
+  </p>
+  <Snippet lang="vue" code={`
+<Tooltip text="Kopiert den Installationsbefehl in die Zwischenablage.">
+  <button type="button">Befehl kopieren</button>
+</Tooltip>
+`} />
+</Docs>

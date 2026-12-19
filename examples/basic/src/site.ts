@@ -43,6 +43,7 @@ export const sections: NavItem[] = [
       { label: 'Glossary tools', href: '/glossary-tools/' },
       { label: 'Dialog', href: '/dialog/' },
       { label: 'Popover', href: '/popover/' },
+      { label: 'Tooltip', href: '/tooltip/' },
     ],
   },
   {
