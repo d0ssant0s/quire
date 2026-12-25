@@ -13,5 +13,6 @@ Plan, write an ADR, track an issue, or ask for independent review only when the 
 - `scripts/` owns reference, style, package-license, and browser checks, and hook setup.
 - `README.md` describes current behavior and identifies planned features; `docs/GLOSSARY.md` holds the domain glossary. No design notes or ADR directory exists yet.
 - Small changes go straight to implementation. For coordination, dependencies, or a durable queue, use the [issue tracker](docs/agents/issue-tracker.md).
-- Standards: `se-standards` profile `shared`; no language profile applies to TypeScript, JavaScript, Astro, or CSS.
+- Standards: apply rule 009 of the `se-standards` shared profile to repository code and checks. Demonstrate that each affected invariant rejects a representative violation. Keep work open until verified. The remaining shared rules are provisional.
+- `scripts/check-license.mjs` runs in `mise exec -- npm run check` and requires the root manifest to set `"private": true`.
 <!-- se-managed:end -->

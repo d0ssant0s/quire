@@ -1,5 +1,5 @@
-// Check that the package carries the license and the third-party notices.
-// Adapted material may only be distributed with its notice.
+// Check that the package stays private and carries the license and the
+// third-party notices. Adapted material may only be distributed with its notice.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -7,6 +7,9 @@ import { join } from 'node:path';
 const root = new URL('..', import.meta.url).pathname;
 const required = ['LICENSE', 'THIRD-PARTY-NOTICES.md'];
 const problems = [];
+
+const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+if (manifest.private !== true) problems.push('package.json must set "private" to the boolean true');
 
 const packed = JSON.parse(
   execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: root, encoding: 'utf8' }),
@@ -29,4 +32,4 @@ if (problems.length) {
   for (const problem of problems) console.error(`check-license: ${problem}`);
   process.exit(1);
 }
-console.log(`check-license: the package ships ${required.join(' and ')} and no repository tooling`);
+console.log(`check-license: the package is private and ships ${required.join(' and ')} and no repository tooling`);
