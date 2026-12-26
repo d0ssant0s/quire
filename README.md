@@ -32,7 +32,7 @@ one. The rule holds from 0.10.1 on: earlier minor releases carried features
 too, and 0.6.0 is the only one with a breaking change.
 
 ```sh
-npm install astro@^7.4.0 tailwindcss@^4.3.3 "git+https://github.com/d0ssant0s/quire.git#semver:^0.10.1"
+npm install astro@^7.4.13 tailwindcss@^4.3.3 "git+https://github.com/d0ssant0s/quire.git#semver:^0.10.1"
 ```
 
 or, written into `package.json` by hand:

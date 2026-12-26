@@ -6,7 +6,7 @@ description: Add quire to an Astro site from a release tag, turn on its integrat
 
 ## Requirements
 
-quire works with Astro `^7.4.0` and Tailwind CSS `^4.3.3`, which the site installs
+quire works with Astro `^7.4.13` and Tailwind CSS `^4.3.3`, which the site installs
 itself. Its own dependencies, Vue, Reka UI, `@astrojs/vue` and the Tailwind Vite
 plugin, come with it at the versions each release is tested with. Mermaid diagrams
 drawn in the browser also need `mermaid@^12.4.1`; see [Diagrams](/diagrams/).
@@ -19,7 +19,7 @@ not published to a package registry: a site installs a tag straight from GitHub,
 beside Astro and Tailwind.
 
 ```sh
-npm install astro@^7.4.0 tailwindcss@^4.3.3 "git+https://github.com/d0ssant0s/quire.git#semver:^0.10.1"
+npm install astro@^7.4.13 tailwindcss@^4.3.3 "git+https://github.com/d0ssant0s/quire.git#semver:^0.10.1"
 ```
 
 or, in `package.json`:
