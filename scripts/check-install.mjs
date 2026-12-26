@@ -521,6 +521,10 @@ const labels: QuireLabels = { locale: 'en' };
 
   const floorInstalled = JSON.parse(readFileSync(join(floor, 'node_modules/astro/package.json'), 'utf8')).version;
   if (floorInstalled !== astroFloor) fail(`the lowest Astro of the peer range: the site installed astro ${floorInstalled}, not ${astroFloor}`);
+  // Vite 8.3.0 to 8.3.6 lets a request to an exposed development server run code
+  // (GHSA-p4f5-76q4-ffq7), so the lowest Astro must need a later one for its server.
+  const floorVite = JSON.parse(readFileSync(join(floor, 'node_modules/astro/package.json'), 'utf8')).dependencies.vite;
+  if (lowest(floorVite).localeCompare('8.3.7', 'en', { numeric: true }) < 0) fail(`astro ${astroFloor}, the lowest of the peer range, accepts vite ${floorVite}, which admits versions before 8.3.7 (GHSA-p4f5-76q4-ffq7)`);
   const floorBuild = build(floor);
   if (!floorBuild.ok) fail(`quire on astro ${astroFloor}, the lowest of the peer range: astro build failed`, floorBuild.output);
   else {
